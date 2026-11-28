@@ -1,0 +1,297 @@
+## Types valeurs, interface LlmClient et transport HTTP sécurisé (D6, D7, I1, I2, R2, R9, R12, SPEC 8.3).
+import std/[json, options, algorithm, strutils, httpclient, httpcore, net]
+
+const CurrentLlmSchemaVersion* = "1.0"
+
+type
+  LlmProviderKind* = enum
+    lpMock = "mock"
+    lpReplay = "replay"
+    lpGemini = "gemini"
+    lpOpenAiCompat = "openai_compat"
+
+  LlmRole* = enum
+    lrSystem = "system"
+    lrUser = "user"
+    lrAssistant = "assistant"
+    lrTool = "tool"
+
+  LlmErrorKind* = enum
+    lekInvalidRequest = "invalid_request"
+    lekAuth = "auth"
+    lekBudget = "budget"
+    lekRateLimit = "rate_limit"
+    lekHttp = "http"
+    lekNetwork = "network"
+    lekTimeout = "timeout"
+    lekParse = "parse"
+    lekVersion = "version"
+    lekNotFound = "not_found"
+    lekProvider = "provider"
+
+  LlmToolCall* = object
+    id*: string
+    name*: string
+    arguments*: JsonNode
+
+  LlmMessage* = object
+    role*: LlmRole
+    content*: string
+    name*: string
+    toolCallId*: string
+    toolCalls*: seq[LlmToolCall]
+
+  LlmToolSpec* = object
+    name*: string
+    description*: string
+    parameters*: JsonNode
+
+  LlmRequest* = object
+    model*: string
+    systemPrompt*: string
+    messages*: seq[LlmMessage]
+    tools*: seq[LlmToolSpec]
+    temperature*: Option[float]
+    maxTokens*: Option[int]
+    timeoutMs*: int
+    responseSchema*: JsonNode
+    meta*: JsonNode
+
+  LlmUsage* = object
+    inputTokens*: int64
+    outputTokens*: int64
+    totalTokens*: int64
+    estimatedCostEur*: float
+
+  LlmError* = object
+    kind*: LlmErrorKind
+    code*: string
+    message*: string
+    httpStatus*: int
+    retryable*: bool
+    meta*: JsonNode
+
+  LlmResponse* = object
+    model*: string
+    content*: string
+    toolCalls*: seq[LlmToolCall]
+    finishReason*: string
+    usage*: LlmUsage
+    rawMeta*: JsonNode
+
+  LlmResult* = object
+    ok*: bool
+    response*: LlmResponse
+    error*: Option[LlmError]
+
+  LlmChunkProc* = proc(chunk: string) {.gcsafe.}
+
+  # I1 : interface client LLM par enregistrement de closures sans héritage (D7)
+  LlmClient* = object
+    kind*: LlmProviderKind
+    model*: string
+    generate*: proc(req: LlmRequest): LlmResult {.gcsafe.}
+    generateStream*: proc(req: LlmRequest, onChunk: LlmChunkProc): LlmResult {.gcsafe.}
+
+  HttpHeaderPair* = tuple[key: string, value: string]
+
+  HttpRequest* = object
+    httpMethod*: string
+    url*: string
+    headers*: seq[HttpHeaderPair]
+    body*: string
+    timeoutMs*: int
+
+  HttpResponse* = object
+    statusCode*: int
+    headers*: seq[HttpHeaderPair]
+    body*: string
+
+  HttpTransportResult* = object
+    ok*: bool
+    response*: HttpResponse
+    error*: Option[LlmError]
+
+  # I1 : transport HTTP injectable sans héritage (D7)
+  HttpTransport* = object
+    send*: proc(req: HttpRequest): HttpTransportResult {.gcsafe.}
+
+proc satAddInt64*(a, b: int64): int64 =
+  ## Additionne deux int64 avec saturation aux bornes sans lever OverflowDefect (I9, R29).
+  if b > 0'i64 and a > high(int64) - b:
+    result = high(int64)
+  elif b < 0'i64 and a < low(int64) - b:
+    result = low(int64)
+  else:
+    result = a + b
+
+proc makeLlmError*(kind: LlmErrorKind, code, message: string, httpStatus: int = 0,
+                   retryable: bool = false, meta: JsonNode = nil): LlmError =
+  ## Construit une erreur LLM valeur sans héritage (D6, D7).
+  result = LlmError(
+    kind: kind,
+    code: code,
+    message: message,
+    httpStatus: httpStatus,
+    retryable: retryable,
+    meta: if meta.isNil: newJNull() else: meta
+  )
+
+proc llmOk*(resp: LlmResponse): LlmResult =
+  ## Construit un LlmResult positif.
+  result = LlmResult(
+    ok: true,
+    response: resp,
+    error: none(LlmError)
+  )
+
+proc llmErr*(err: LlmError): LlmResult =
+  ## Construit un LlmResult en échec fermé (D6).
+  result = LlmResult(
+    ok: false,
+    response: LlmResponse(),
+    error: some(err)
+  )
+
+proc canonicalLlmJson*(n: JsonNode): JsonNode =
+  ## Retourne une copie JSON dont toutes les clés d'objet sont triées récursivement (R12).
+  if n.isNil:
+    result = newJNull()
+  else:
+    case n.kind
+    of JNull:
+      result = newJNull()
+    of JBool:
+      result = newJBool(n.getBool())
+    of JInt:
+      result = newJInt(n.getBiggestInt())
+    of JFloat:
+      result = newJFloat(n.getFloat())
+    of JString:
+      result = newJString(n.getStr())
+    of JArray:
+      var arr = newJArray()
+      for item in n.items:
+        arr.add(canonicalLlmJson(item))
+      result = arr
+    of JObject:
+      var keys: seq[string] = @[]
+      for k in n.keys:
+        keys.add(k)
+      sort(keys)
+      var obj = newJObject()
+      for k in keys:
+        obj[k] = canonicalLlmJson(n[k])
+      result = obj
+
+proc checkLlmSchemaVersion*(node: JsonNode): Option[LlmError] =
+  ## Vérifie strictement schemaVersion == "1.0" sur un artefact JSON LLM (I2, R9).
+  if node.isNil or node.kind != JObject:
+    result = some(makeLlmError(lekVersion, "errInvalidJsonObject",
+      "Expected JSON object with schemaVersion"))
+  elif not node.hasKey("schemaVersion"):
+    result = some(makeLlmError(lekVersion, "errMissingSchemaVersion",
+      "Missing required field 'schemaVersion'"))
+  elif node["schemaVersion"].kind != JString:
+    result = some(makeLlmError(lekVersion, "errInvalidSchemaVersionType",
+      "Field 'schemaVersion' must be a string"))
+  elif node["schemaVersion"].getStr() != CurrentLlmSchemaVersion:
+    result = some(makeLlmError(lekVersion, "errUnsupportedSchemaVersion",
+      "Unsupported schemaVersion '" & node["schemaVersion"].getStr() &
+      "', expected '" & CurrentLlmSchemaVersion & "'"))
+  else:
+    result = none(LlmError)
+
+proc parseHttpMethodStrict(m: string): Option[HttpMethod] =
+  case toUpperAscii(m.strip())
+  of "GET": result = some(HttpGet)
+  of "POST": result = some(HttpPost)
+  of "PUT": result = some(HttpPut)
+  of "DELETE": result = some(HttpDelete)
+  of "PATCH": result = some(HttpPatch)
+  of "HEAD": result = some(HttpHead)
+  of "OPTIONS": result = some(HttpOptions)
+  else: result = none(HttpMethod)
+
+proc defaultHttpTransport*(): HttpTransport =
+  ## Retourne le transport HTTP std/httpclient sans redirection pour éviter les fuites de clés.
+  result = HttpTransport(
+    send: proc(req: HttpRequest): HttpTransportResult {.gcsafe.} =
+      let methOpt = parseHttpMethodStrict(req.httpMethod)
+      if methOpt.isNone:
+        result = HttpTransportResult(
+          ok: false,
+          error: some(makeLlmError(
+            lekInvalidRequest,
+            "errInvalidHttpMethod",
+            "Unsupported HTTP method: " & req.httpMethod
+          ))
+        )
+        return
+      if req.url.len == 0:
+        result = HttpTransportResult(
+          ok: false,
+          error: some(makeLlmError(
+            lekInvalidRequest,
+            "errEmptyUrl",
+            "HTTP request URL must not be empty"
+          ))
+        )
+        return
+
+      let effectiveTimeout = if req.timeoutMs > 0: req.timeoutMs else: 60000
+      var client: HttpClient = nil
+      try:
+        client = newHttpClient(maxRedirects = 0, timeout = effectiveTimeout)
+        var hdrs = newHttpHeaders()
+        for pair in req.headers:
+          hdrs[pair.key] = pair.value
+        let resp = client.request(
+          req.url,
+          httpMethod = methOpt.get(),
+          body = req.body,
+          headers = hdrs
+        )
+        var resHeaders: seq[HttpHeaderPair] = @[]
+        for k, v in resp.headers.pairs:
+          resHeaders.add((key: k, value: v))
+        sort(resHeaders, proc(a, b: HttpHeaderPair): int =
+          let c = cmp(a.key, b.key)
+          if c != 0:
+            result = c
+          else:
+            result = cmp(a.value, b.value)
+        )
+        result = HttpTransportResult(
+          ok: true,
+          response: HttpResponse(
+            statusCode: int(resp.code),
+            headers: resHeaders,
+            body: resp.body
+          ),
+          error: none(LlmError)
+        )
+      except net.TimeoutError as e:
+        result = HttpTransportResult(
+          ok: false,
+          error: some(makeLlmError(
+            lekTimeout,
+            "errHttpTimeout",
+            e.msg,
+            retryable = true
+          ))
+        )
+      except CatchableError as e:
+        result = HttpTransportResult(
+          ok: false,
+          error: some(makeLlmError(
+            lekNetwork,
+            "errHttpTransport",
+            e.msg,
+            retryable = true
+          ))
+        )
+      finally:
+        if not client.isNil:
+          client.close()
+  )

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "id": "motif_tool_loop",
+  "name": "ToolLoop Bounded LLM-Tool Motif",
+  "motif": "toolLoop",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "planner", "category": "ncLlm", "roleId": "researcher", "interlocutorId": "researcher", "promptTemplate": "Plan query for: {{prompt}}", "outputSlot": "plan", "meta": {} },
+    { "id": "search_tool", "category": "ncTool", "toolName": "web_search", "toolArgs": { "query": "nim", "limit": 2 }, "outputSlot": "search_hits", "meta": {} },
+    { "id": "synthesizer", "category": "ncLlm", "roleId": "researcher", "interlocutorId": "researcher", "promptTemplate": "Summarize findings: {{slot:search_hits}}", "outputSlot": "answer", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "planner", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "planner", "to": "search_tool", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "search_tool", "to": "synthesizer", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e4", "from": "synthesizer", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

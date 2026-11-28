@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "id": "motif_critique_loop",
+  "name": "CritiqueLoop Bounded Refinement Motif",
+  "motif": "critiqueLoop",
+  "maxSteps": 16,
+  "slots": {
+    "approved": false,
+    "iteration": 0
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "producer", "category": "ncLlm", "roleId": "developer", "interlocutorId": "developer", "promptTemplate": "Draft iteration for: {{prompt}}", "outputSlot": "draft", "meta": {} },
+    {
+      "id": "critic",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Critique draft: {{slot:draft}}",
+      "outputSlot": "critique",
+      "maxIterations": 2,
+      "approveOnIteration": 2,
+      "meta": { "loopCheck": true }
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "producer", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "producer", "to": "critic", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "critic", "to": "producer", "kind": "mkControl", "semantics": "csDirect", "meta": { "loopBack": true, "untilApproved": true, "maxIterations": 2 } },
+    { "id": "e4", "from": "critic", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": { "onApproved": true } }
+  ],
+  "meta": {}
+}

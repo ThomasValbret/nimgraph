@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "id": "motif_router",
+  "name": "Router Motif Conditional Branching",
+  "motif": "router",
+  "maxSteps": 16,
+  "slots": {
+    "route_choice": "alpha"
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "route_decider",
+      "category": "ncRouter",
+      "routes": [
+        { "whenSlot": "route_choice", "equals": "alpha", "target": "branch_alpha" },
+        { "whenSlot": "route_choice", "equals": "beta", "target": "branch_beta" }
+      ],
+      "meta": {}
+    },
+    { "id": "branch_alpha", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Alpha branch executed", "outputSlot": "chosen", "meta": {} },
+    { "id": "branch_beta", "category": "ncLlm", "roleId": "reviewer", "interlocutorId": "reviewer", "promptTemplate": "Beta branch executed", "outputSlot": "chosen", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "route_decider", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "route_decider", "to": "branch_alpha", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "route_decider", "to": "branch_beta", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e4", "from": "branch_alpha", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e5", "from": "branch_beta", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

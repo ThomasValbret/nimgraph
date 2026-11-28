@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0",
+  "id": "undeclared_error_graph",
+  "name": "Undeclared Error Fails Closed",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "failing_read",
+      "category": "ncTool",
+      "toolName": "dev_file_read",
+      "toolArgs": { "path": "does_not_exist.txt" },
+      "outputSlot": "read_result",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "failing_read", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "failing_read", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

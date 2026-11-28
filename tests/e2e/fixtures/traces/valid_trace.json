@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0",
+  "graphId": "valid_basic",
+  "mode": "mock",
+  "prompt": "Baseline replay check",
+  "usage": {
+    "inputTokens": 48,
+    "outputTokens": 32,
+    "requestCount": 2,
+    "spentEur": 0.00008
+  },
+  "events": [
+    {
+      "seq": 1,
+      "timestampMs": 1700000000001,
+      "nodeId": "arch_llm",
+      "interlocutorId": "architect",
+      "kind": "utterance",
+      "text": "[architect] Modular boundaries verified against schemaVersion 1.0.",
+      "meta": {}
+    },
+    {
+      "seq": 2,
+      "timestampMs": 1700000000002,
+      "nodeId": "rev_llm",
+      "interlocutorId": "reviewer",
+      "kind": "utterance",
+      "text": "[reviewer] Fail-closed checks and deterministic deltas confirmed.",
+      "meta": {}
+    }
+  ],
+  "deltas": [
+    {
+      "step": 1,
+      "nodeId": "arch_llm",
+      "slot": "arch_out",
+      "value": "Modular boundaries verified against schemaVersion 1.0."
+    },
+    {
+      "step": 2,
+      "nodeId": "rev_llm",
+      "slot": "rev_out",
+      "value": "Fail-closed checks and deterministic deltas confirmed."
+    }
+  ],
+  "finalState": {
+    "version": 2,
+    "slots": {
+      "arch_out": "Modular boundaries verified against schemaVersion 1.0.",
+      "rev_out": "Fail-closed checks and deterministic deltas confirmed."
+    }
+  },
+  "status": "ok"
+}

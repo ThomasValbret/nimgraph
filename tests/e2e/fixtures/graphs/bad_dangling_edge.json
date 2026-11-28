@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0",
+  "id": "bad_dangling_edge",
+  "name": "Dangling Edge Target Fixture",
+  "motif": "sequential",
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "nonexistent_node", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

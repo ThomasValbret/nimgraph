@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0",
+  "id": "reviewer",
+  "name": "Quality Reviewer",
+  "interlocutorId": "reviewer",
+  "color": "yellow",
+  "systemPrompt": "You audit correctness, fail-closed guarantees, and test coverage.",
+  "model": "mock-model",
+  "allowedTools": ["doc_check", "dev_text_search"],
+  "meta": {
+    "role": "qa"
+  }
+}

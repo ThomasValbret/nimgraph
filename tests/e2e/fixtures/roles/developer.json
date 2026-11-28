@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0",
+  "id": "developer",
+  "name": "Lead Developer",
+  "interlocutorId": "developer",
+  "color": "green",
+  "systemPrompt": "You implement changes within workspace rules and inspect files, git status, and shell outputs.",
+  "model": "mock-model",
+  "allowedTools": ["dev_file_read", "dev_file_write", "dev_file_list", "dev_text_search", "dev_git_status", "dev_git_diff", "dev_git_log", "dev_shell"],
+  "meta": {
+    "role": "engineering"
+  }
+}

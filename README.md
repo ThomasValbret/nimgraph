@@ -1,231 +1,136 @@
-# RECTIFICATIF ARCHITECTURAL PRIORITAIRE — NimAgent SDK, contrôle déclaratif et génération de CLI
+# `nimgraph`
 
-## 1. Corriger le cadrage du mandat
+Cadre modulaire d'exécution de graphes multi-nœuds agentiques en Nim (>= 2.2.0, sans dépendance Nimble externe) doté d'une interface CLI non interactive (`orch` / `nimgraph`) à rendu ANSI coloré multi-interlocuteurs juxtaposé.
 
-Le précédent mandat parlait de développer un « terminal de programmation natif ».
+La spécification normative complète fait autorité dans [docs/SPEC.md](docs/SPEC.md) et les règles d'ingénierie dans [AGENTS.md](AGENTS.md).
 
-Cette formulation est incorrecte.
+---
 
-**NimAgent est un SDK généraliste de construction d'agents compilés. La CLI est une modalité de contrôle optionnelle, dont l'interface doit être dérivée des capacités et options incorporées dans l'agent lors de sa construction.**
+## Architecture et règles de dépendance
 
-Nous ne développons pas un terminal destiné spécialement au code.
+```text
+           src/cli/ (orch / nimgraph : ControlSpec, rendu juxtaposé ANSI, exécution)
+           /   |   \     \
+          v    v    v     v
+   src/motifs/  src/llm/  src/tools/  src/store/
+      |    \       (indépendants de src/core/)
+      v     v
+src/roles/  src/channels/
+      \     /
+       v   v
+     src/core/   (noyau autonome : ids, state, delta, graph, validate, runtime, trace, checkpoint)
+```
 
-Nous développons les mécanismes permettant à un développeur de construire un agent Nim et de décider quelles parties de celui-ci seront pilotables par arguments, CLI interactive, API embarquée ou autres canaux.
+Principes structurants (`D1`–`D7`, `I1`–`I10`, `R1`–`R2`) :
 
-Un agent de programmation comparable à pi servira de consommateur de référence pour tester ces mécanismes. Ce n'est pas le produit architectural à développer.
+- **Zéro héritage de classes (`D7`, `I1`)** : aucune classe `of RootObj` / `of Exception` ; interfaces par enregistrements de closures et objets variants.
+- **Séparation des trois plans (`D1`, `I10`, `SPEC 5.4`)** : Contrôle (`mkControl` / `mkError`), Données (`Slot`s + `Delta` + `mkData`) et Info (`mkInfo` strictement observateur).
+- **Mutation d'état par `Delta` (`D2`, `R35`)** : le `State` n'est muté que dans `src/core/delta.nim` à la barrière de super-étape triée par `(NodeId, seqInNode)`.
+- **Persistance stricte (`I2`, `R9`, `R12`)** : `schemaVersion == "1.0"` obligatoire sur tout artefact JSON (`GraphDef`, `RoleSpec`, `TraceFile`, `Checkpoint`) avec sérialisation canonique triée.
+- **Échec fermé (`D6`, `I9`, `R21`, `R29`)** : aucune exception Nim ne franchit `ToolProvider.run`, `NodeRunner.run` ou le runtime ; toute erreur emprunte une arête `mkError` déclarée ou échoue immédiatement.
 
-Cette correction prévaut sur toute instruction précédente qui conduirait à créer une CLI spécialisée pour la programmation.
+---
 
-## 2. Métaprogrammation et déclarations de contrôle
+## Compilation et tests
 
-Étudie la meilleure manière d'exploiter les capacités de Nim : macros, pragmas, templates, types statiques, génériques et compilation conditionnelle.
+```bash
+# Compiler les binaires bin/orch et bin/nimgraph
+nimble build
 
-Le but est que le constructeur de l'agent puisse **déclarer quelles capacités deviennent accessibles par chaque modalité de contrôle**, sans écrire lui-même le parseur, l'aide ou le dispatch des commandes correspondantes.
+# Exécuter l'ensemble des suites hors-ligne (tests/test_*.nim)
+nimble test
 
-Les annotations, métadonnées ou déclarations de construction doivent pouvoir préciser :
+# Vérifier l'autonomie stricte du noyau (I3)
+nim c -r --path:src/core tests/test_core_standalone.nim
 
-- l'identifiant public d'une option ou commande ;
-- son type ;
-- sa description ;
-- sa valeur initiale ;
-- ses contraintes et valeurs autorisées ;
-- sa visibilité selon les modes de contrôle ;
-- sa mutabilité ;
-- ses conditions d'autorisation ;
-- son mécanisme de lecture ou de modification ;
-- son éventuelle persistance ;
-- ses dépendances envers d'autres capacités.
+# Qualifier la suite E2E boîte noire (122 tests hors-ligne)
+python3 tests/e2e/run_e2e.py --bin bin/orch --tier all
+```
 
-Une annotation ne confère pas automatiquement une permission. Elle déclare une surface de contrôle qui demeure subordonnée à la politique de l'hôte.
+---
 
-Ne force pas une syntaxe de macro particulière avant d'avoir examiné les possibilités réelles de Nim et les APIs existantes.
+## Utilisation de la CLI (`orch` / `nimgraph`)
 
-## 3. Génération des interfaces depuis une seule déclaration
+La surface de contrôle (`src/cli/control.nim`) repose sur une déclaration unique `ControlSpec` gouvernée par `ControlPolicy` (`P1`–`P6`). Les deux binaires `bin/orch` et `bin/nimgraph` partagent le même point d'entrée.
 
-Le SDK doit posséder une source d'autorité unique pour les contrôles incorporés dans l'agent.
+### Sous-commandes
 
-À partir de cette déclaration, il doit pouvoir produire les adaptations nécessaires aux canaux sélectionnés.
+| Commande | Arguments & options principales | Rôle |
+|---|---|---|
+| `run` | `<graph.json> [--roles <dir>] [--mode mock\|replay\|gemini] [--layout juxtaposed\|stream] [--width <N>] [--no-color] [--max-budget-eur <F>] [--trace <out.json>] [--checkpoint <out.json>] [--prompt <text>] [--concurrency <N>]` | Valide et exécute un graphe |
+| `replay` | `<trace.json> [--layout juxtaposed\|stream] [--width <N>] [--no-color]` | Rejoue hors-ligne le rendu d'une trace persistée (`R28`) |
+| `validate` | `<graph.json> [--roles <dir>]` | Vérifie `schemaVersion`, `V1`–`V8`, cycles bornés et rôles |
+| `inspect` | `<artifact.json>` | Résume un `GraphDef`, `TraceFile` ou `Checkpoint` |
+| `nodes` | *(aucun)* | Liste les 7 `NodeCategory` fermées et les 17 outils canoniques |
+| `motifs` | *(aucun)* | Liste les 8 motifs composables |
+| `demo` | `[--motif panel\|debate\|devteam] [--mode mock\|gemini] [--layout juxtaposed\|stream] [--width <N>] [--no-color] [--prompt <text>]` | Exécute une démonstration multi-interlocuteurs intégrée |
+| `help` | `[subcommand]` | Affiche l'aide générée depuis `ControlSpec` |
 
-Pour un agent intégrant la CLI, cela concerne notamment :
+Codes de sortie (`P5`) : `0` succès, `1` erreur de validation/exécution/fichier/budget/schéma, `2` erreur d'usage CLI ou de politique `ControlPolicy`.
 
-- le parseur des arguments admis ;
-- les commandes interactives autorisées ;
-- l'aide `--help` ;
-- les descriptions et valeurs proposées ;
-- la validation des entrées ;
-- le routage vers les opérations du SDK ;
-- les refus de modification.
+---
 
-**Ne construis pas une CLI générique appelant arbitrairement l'ensemble de l'API NimAgent.**
+## Rendu coloré juxtaposé multi-interlocuteurs (`P6`, `R3`, `R38`)
 
-Une fonction interne du SDK n'est pas automatiquement une commande utilisateur.
+Le moteur `src/cli/renderer.nim` assigne une couleur ANSI unique par `InterlocutorId` (en privilégiant la couleur déclarée dans `RoleSpec.color`, avec repli sur palette étendue) :
 
-Un module peut proposer des contrôles exportables, mais le constructeur reste libre de ne pas les exposer.
+- **`--layout juxtaposed`** (défaut lorsque `interlocutors >= 2` et `--width >= 40`) : affiche des colonnes côte à côte séparées par `|`, avec en-têtes colorés, séparateur `---+---` et découpe UTF-8 / runes consciente des largeurs CJK/emoji et des séquences `\e[...m`.
+- **`--layout stream`** (ou repli automatique si `--width < 40` ou interlocuteur unique) : flux chronologique `[interlocutor] message`.
+- **`--no-color`** ou variable `NO_COLOR` non vide : supprime toute séquence `\e[...m`.
 
-La CLI ne peut pas importer ou attacher silencieusement une capacité absente de la construction.
+```bash
+./bin/orch demo --motif panel --mode mock --layout juxtaposed --width 100
+./bin/orch demo --motif debate --mode mock --layout stream --no-color
+```
 
-Exemples de résultats attendus :
+---
 
-- Un agent minimal embarquant un fournisseur et une commande `run` expose seulement ses contrôles autorisés.
-- Un agent documentaire avec rôles sélectionnables expose les contrôles de rôle, si l'hôte les autorise.
-- Un agent doté du module Git peut exposer des commandes Git locales.
-- Un agent sans module Git ne présente aucun contrôle Git.
-- Un agent sans CLI ne compile pas inutilement l'adaptateur terminal.
+## Les 8 motifs composables (`SPEC 10`)
 
-Le nom du binaire n'a aucune importance architecturale.
+Construits par composition pure dans [src/motifs/motifs.nim](src/motifs/motifs.nim) :
 
-`nimcoder --help` doit fonctionner parce que l'exécutable `nimcoder` a incorporé le contrôle CLI, pas parce que le SDK possède une fonction spéciale pour NimCoder.
+1. `sequential` : chaîne linéaire `start -> ... -> end` sur `csDirect`
+2. `router` : aiguillage conditionnel déclaratif via `ncRouter`
+3. `fanOutFanIn` : diffusion `csBroadcast` vers N branches concurrentes + barrière `csBarrier` + `ncMerge`
+4. `critiqueLoop` : boucle bornée producteur ↔ critique avec `ncRouter`
+5. `toolLoop` : boucle bornée modèle (`ncLlm`) ↔ outil (`ncTool`, arête `R15`)
+6. `supervisor` : délégation du modérateur aux spécialistes et synthèse
+7. `concurrentPanel` : panel parallèle multi-interlocuteurs juxtaposé
+8. `debate` : débat multi-tours avec barrière `csBarrier` réinitialisée et consensus du modérateur
 
-## 4. Statique, fixe et dynamique
+---
 
-Le constructeur doit pouvoir choisir le mode d'incorporation des composants.
+## Les 17 outils canoniques (`SPEC 8.3`)
 
-**Statique à la compilation :** capacité, adaptateur ou valeur explicitement spécialisée et non remplaçable. La compilation peut en tirer parti pour réduire le code nécessaire.
+- **Équipe dev (8)** : `dev_file_read`, `dev_file_write`, `dev_file_list`, `dev_text_search`, `dev_git_status`, `dev_git_diff`, `dev_git_log`, `dev_shell` (confinés au workspace)
+- **Recherche web (2)** : `web_search`, `web_fetch` (fixtures hors-ligne par défaut + garde SSRF)
+- **Documentation (4)** : `doc_index`, `doc_search`, `doc_extract`, `doc_check`
+- **Vérifications SQLite3 (3)** : `sql_query`, `sql_schema`, `sql_check` (liaison dynamique `libsqlite3.so.0`, garde lecture seule + `PRAGMA integrity_check`)
 
-**Fixe après construction :** composant présent dans le programme, éventuellement initialisé au démarrage, mais non modifiable par les canaux utilisateur.
+---
 
-**Dynamique borné :** paramètre modifiable dans les limites fixées par le constructeur.
+## Rôles JSON et graphes d'exemples
 
-**Attachement hôte :** composant, outil ou callback fourni explicitement par l'application selon un contrat public.
+Les rôles déclaratifs résident dans `roles/` (ex. [roles/architect.json](roles/architect.json), [roles/developer.json](roles/developer.json), [roles/reviewer.json](roles/reviewer.json), [roles/researcher.json](roles/researcher.json), [roles/sql_auditor.json](roles/sql_auditor.json), [roles/moderator.json](roles/moderator.json)).
 
-Ces distinctions s'appliquent, lorsque pertinent, aux fournisseurs, modèles, outils, permissions, hooks, skills, rôles, instructions, contexte, mémoire et modes d'exécution.
+Trois graphes d'exemples exécutables hors-ligne sont fournis dans `examples/` :
 
-Une valeur modifiable ne doit pas imposer que toutes les autres valeurs du même composant soient modifiables.
+- [examples/dev_team_panel.json](examples/dev_team_panel.json) : panel concurrent (`architect`, `developer`, `reviewer`) suivi de la synthèse du `moderator`.
+- [examples/doc_sql_audit.json](examples/doc_sql_audit.json) : exécution parallèle de `doc_index`, `doc_check` et `sql_check` (`:memory:`) réunis sur barrière `csBarrier`.
+- [examples/debate_demo.json](examples/debate_demo.json) : débat borné en deux tours avec consensus final.
 
-Inversement, la compilation d'un adaptateur ne doit pas rendre son contrôle obligatoire.
+```bash
+./bin/orch validate examples/dev_team_panel.json --roles roles
+./bin/orch run examples/dev_team_panel.json --roles roles --mode mock --layout juxtaposed --width 100
+./bin/orch run examples/doc_sql_audit.json --roles roles --mode mock --layout juxtaposed --width 100
+./bin/orch run examples/debate_demo.json --roles roles --mode mock --layout juxtaposed --width 100
+```
 
-Conserve et étends `ControlPolicy` plutôt que développer un système concurrent.
+---
 
-## 5. Interfaces de contrôle optionnelles
+## Mode Gemini borné et hygiène des secrets (`R36`, `R37`)
 
-La CLI du SDK doit rester indépendante du métier de l'agent.
-
-Les fonctions de base peuvent comprendre l'aide, les arguments, la session, l'historique, le streaming, la saisie interactive et les confirmations.
-
-Les capacités propres à un métier proviennent exclusivement des modules incorporés.
-
-Ainsi :
-
-- Git local relève d'un module Git optionnel.
-- Le shell relève d'un module de processus optionnel.
-- Les rôles relèvent du module de rôles.
-- Les pratiques dynamiques relèvent d'un module de contexte ou de skills.
-- La navigation dans le workspace relève des modules de fichiers.
-- Les commandes propres à une application peuvent être déclarées par son constructeur.
-
-Ne code pas leurs commandes directement dans une CLI spécialisée de programmation.
-
-Si plusieurs modules déclarent des commandes, la construction doit résoudre explicitement les conflits de noms ou refuser la configuration ambiguë.
-
-## 6. Git et workspace : mécanismes génériques du SDK
-
-Les exigences précédentes restent applicables, mais leur destination est précisée.
-
-La gestion Git locale doit être un module public optionnel, utilisable aussi bien par un codeur que par un agent de maintenance ou d'automatisation.
-
-La gestion des workspaces doit également être générique.
-
-Le constructeur doit pouvoir autoriser :
-
-- un périmètre initial limité ;
-- plusieurs racines ;
-- un périmètre extensible avec autorisation humaine ;
-- un périmètre sans restriction supplémentaire du SDK, soumis aux droits du processus local.
-
-Une extension du périmètre ne peut pas provenir de la simple création d'un répertoire.
-
-`mkdir` est une opération sur le système de fichiers ; accorder un nouveau périmètre de travail est une décision d'autorité distincte.
-
-Les autorisations peuvent être obtenues par un canal de contrôle disponible, puis appliquées aux outils concernés.
-
-Ces mécanismes doivent fonctionner sans CLI si l'agent est piloté par une autre interface.
-
-## 7. Rôles, bonnes pratiques et contexte dynamique
-
-Les rôles et contributeurs de contexte de la PR #40 constituent les fondations à réutiliser.
-
-Les bonnes pratiques doivent pouvoir être fournies par des modules ou catalogues optionnels et sélectionnées selon la tâche, les outils, le langage et le contexte courant.
-
-Le développeur décide quelles pratiques sont fixes, facultatives, activables ou éditables.
-
-L'utilisateur peut modifier les éléments autorisés sans acquérir de nouvelles permissions.
-
-La sélection dynamique ne doit pas imposer un nouveau système d'orchestration ni un appel LLM supplémentaire pour chaque changement de tâche.
-
-Le cache doit être pris en compte dans la construction du contexte : séparer les instructions stables, les préférences modifiables et les informations volatiles, préserver les révisions, éviter les reconstructions inutiles et exploiter le cache du fournisseur uniquement lorsqu'il est disponible.
-
-La politique de contexte ne doit pas être liée à la présence du terminal.
-
-## 8. Contrats et compatibilité
-
-Examine les interfaces actuelles :
-
-- `ControlPolicy` ;
-- `cli/agentcli` ;
-- `roles` ;
-- `context/contributors` ;
-- `context/project_guidance` ;
-- `tools/registry` ;
-- `shell` ;
-- `worktools`.
-
-Évite de dupliquer leurs fonctionnalités.
-
-La métaprogrammation doit simplifier la construction des agents, pas conduire à un second runtime ou à une couche d'abstraction inutilement complexe.
-
-Les constructeurs manuels doivent rester utilisables.
-
-La déclaration de contrôle peut être facultative ou progressive : un développeur doit pouvoir construire un agent simple sans devoir maîtriser toute une DSL.
-
-Si une solution fondée sur des macros offre un avantage réel, démontre-le par un exemple Nim compilable, un contrat public stable et une mesure de ce qu'elle évite de coder manuellement.
-
-## 9. Qualification par plusieurs agents compilés
-
-Utilise au moins trois constructions indépendantes :
-
-**Agent minimal :** peu de contrôles, sans Git, sans shell, sans rôle dynamique, éventuellement sans CLI.
-
-**Agent documentaire :** rôles sélectionnables et contexte évolutif, avec contrôle CLI autorisé mais sans outils de programmation.
-
-**Agent codeur local :** shell, Git, workspace et bonnes pratiques dynamiques, selon les permissions choisies à la construction.
-
-Vérifie que chaque exécutable expose exactement sa propre surface de contrôle.
-
-Les commandes indisponibles doivent être absentes de l'aide et refusées si elles sont demandées directement.
-
-Vérifie les paramètres fixes, les paramètres dynamiques, les refus de permissions, les confirmations, la reprise et la conservation des budgets.
-
-Le codeur de type pi reste uniquement une recette d'intégration particulièrement exigeante.
-
-**La réussite ne se mesure pas au nombre de fonctionnalités ajoutées à NimCoder, mais au fait qu'un autre développeur puisse construire un agent radicalement différent avec les mêmes modules, sans recopier leur infrastructure.**
-
-## 10. Ordre des travaux
-
-Commence par une courte étude du contrat déclaratif et des possibilités de métaprogrammation de Nim.
-
-Implémente ensuite la plus petite verticalité réellement utilisable : déclaration d'un contrôle, génération de l'aide et du parseur correspondant, validation, application par le canal sélectionné, puis qualification sur deux exécutables différents.
-
-Raccorde progressivement les modules Git, workspace, rôles et bonnes pratiques à cette architecture.
-
-Ne bloque pas les fonctionnalités locales déjà disponibles sur une réécriture générale de la CLI.
-
-Ne multiplie pas les tests ni les abstractions sans preuve d'un avantage concret.
-
-La nouvelle architecture doit conserver les contrats du runtime : journal, session, autorisations, reprise, budgets et contrôle des effets.
-
-## 11. Livrable attendu
-
-Produis :
-
-1. Un contrat public de déclaration des capacités contrôlables.
-2. Une réalisation Nim utilisant la métaprogrammation lorsque cela apporte un avantage vérifié.
-3. Une CLI optionnelle dérivée de ce contrat.
-4. Une démonstration de paramètres fixes et modifiables.
-5. Un raccordement initial aux modules déjà présents.
-6. Des consommateurs compilés indépendants.
-7. Des tests ciblés et un reçu de qualification.
-8. Une justification des choix statiques et dynamiques.
-
-Conserve les travaux Git local, workspace extensible et bonnes pratiques contextuelles dans le plan, en les réalisant comme des modules du SDK, jamais comme des privilèges d'une application de programmation.
-
-**Objectif final : NimAgent doit permettre de fabriquer un agent natif dont la surface de contrôle découle automatiquement des capacités et politiques définies par son constructeur. La CLI est une projection de cet agent, pas une application autonome.**
+- Les tests unitaires, d'intégration et E2E s'exécutent 100 % hors-ligne via `--mode mock` ou `--mode replay`.
+- `--mode gemini` lit la clé API uniquement depuis `--keys <path>`, `NIMGRAPH_KEYS`, `.keys` dans le workspace courant ou `GEMINI_API_KEY`, et échoue en mode fermé (`exit 1`) si aucune clé n'est disponible.
+- `BudgetTracker` impose un plafond strict `< 10.0 EUR` (`--max-budget-eur`) sur tout appel LLM.
+- `.keys`, `*.keys` et `.env*` sont ignorés par Git (`.gitignore`) et caviardés (`[REDACTED]`) automatiquement sur `stdout`, `stderr`, sorties d'outils, traces et checkpoints. Voir [docs/SPEC-ISSUES.md](docs/SPEC-ISSUES.md) pour le journal de réconciliation de la spécification.

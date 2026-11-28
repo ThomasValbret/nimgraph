@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "1.0",
+  "id": "doc_sql_audit",
+  "name": "Concurrent Documentation & SQLite Invariant Audit",
+  "motif": "fanOutFanIn",
+  "maxSteps": 24,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "doc_idx",
+      "category": "ncTool",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "toolName": "doc_index",
+      "toolArgs": { "path": "docs" },
+      "outputSlot": "doc_index_out",
+      "meta": {}
+    },
+    {
+      "id": "doc_chk",
+      "category": "ncTool",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "toolName": "doc_check",
+      "toolArgs": { "path": "docs" },
+      "outputSlot": "doc_check_out",
+      "meta": {}
+    },
+    {
+      "id": "sql_chk",
+      "category": "ncTool",
+      "roleId": "sql_auditor",
+      "interlocutorId": "sql_auditor",
+      "toolName": "sql_check",
+      "toolArgs": {
+        "db": ":memory:",
+        "setupSql": [
+          "CREATE TABLE nodes (id INTEGER PRIMARY KEY, name TEXT NOT NULL);",
+          "INSERT INTO nodes VALUES (1, 'start'), (2, 'end');"
+        ],
+        "assertions": [
+          "SELECT count(*) = 2 FROM nodes",
+          "SELECT count(*) = 0 FROM nodes WHERE name IS NULL"
+        ]
+      },
+      "outputSlot": "sql_check_out",
+      "meta": {}
+    },
+    {
+      "id": "audit_merge",
+      "category": "ncMerge",
+      "outputSlot": "audit_bundle",
+      "meta": {}
+    },
+    {
+      "id": "audit_summary",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Audit report for {{prompt}}: {{slot:audit_bundle}}",
+      "outputSlot": "final_audit",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "doc_idx", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "doc_chk", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "start", "to": "sql_chk", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "doc_idx", "to": "audit_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "doc_chk", "to": "audit_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e6", "from": "sql_chk", "to": "audit_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e7", "from": "audit_merge", "to": "audit_summary", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e8", "from": "audit_summary", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "id": "motif_concurrent_panel",
+  "name": "ConcurrentPanel Motif",
+  "motif": "concurrentPanel",
+  "maxSteps": 24,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "panel_arch", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Panel arch: {{prompt}}", "outputSlot": "panel_arch", "meta": {} },
+    { "id": "panel_rev", "category": "ncLlm", "roleId": "reviewer", "interlocutorId": "reviewer", "promptTemplate": "Panel rev: {{prompt}}", "outputSlot": "panel_rev", "meta": {} },
+    { "id": "panel_sql", "category": "ncLlm", "roleId": "sql_auditor", "interlocutorId": "sql_auditor", "promptTemplate": "Panel sql: {{prompt}}", "outputSlot": "panel_sql", "meta": {} },
+    { "id": "merge", "category": "ncMerge", "outputSlot": "panel_merged", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "panel_arch", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "panel_rev", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "start", "to": "panel_sql", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "panel_arch", "to": "merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "panel_rev", "to": "merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e6", "from": "panel_sql", "to": "merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e7", "from": "merge", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

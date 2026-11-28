@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0",
+  "id": "bad_mkinfo_routing",
+  "name": "mkInfo Routing Violation (SPEC 5.4)",
+  "motif": "router",
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "info_src", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Emit info", "meta": {} },
+    { "id": "router_node", "category": "ncRouter", "routes": [{ "whenSlot": "x", "equals": 1, "target": "end" }], "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "info_src", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "info_src", "to": "router_node", "kind": "mkInfo", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "router_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

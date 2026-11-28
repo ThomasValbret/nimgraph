@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "id": "role_graph",
+  "name": "Role-Driven Sequential Review",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "arch_node",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Design check for: {{prompt}}",
+      "outputSlot": "design_note",
+      "meta": {}
+    },
+    {
+      "id": "sql_node",
+      "category": "ncLlm",
+      "roleId": "sql_auditor",
+      "interlocutorId": "sql_auditor",
+      "promptTemplate": "SQL audit of: {{slot:design_note}}",
+      "outputSlot": "audit_note",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "arch_node", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "arch_node", "to": "sql_node", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "sql_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

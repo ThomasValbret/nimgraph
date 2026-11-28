@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0",
+  "id": "bad_unbounded_cycle",
+  "name": "Unbounded Cycle Without Loop Guard",
+  "motif": "sequential",
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "node_a", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Loop A", "meta": {} },
+    { "id": "node_b", "category": "ncLlm", "roleId": "reviewer", "interlocutorId": "reviewer", "promptTemplate": "Loop B", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "node_a", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "node_a", "to": "node_b", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "node_b", "to": "node_a", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

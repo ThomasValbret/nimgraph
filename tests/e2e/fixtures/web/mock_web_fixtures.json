@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0",
+  "searchResults": [
+    {
+      "title": "Nimgraph Architecture Overview",
+      "url": "https://example.test/doc",
+      "snippet": "Three-plane separation (control, data, info) with delta-only state commits.",
+      "keywords": ["nim", "nimgraph", "architecture", "delta", "graph"]
+    },
+    {
+      "title": "Deterministic Barrier Execution",
+      "url": "https://docs.example.test/barrier",
+      "snippet": "Concurrent branches commit deltas in sorted NodeId order at step barriers.",
+      "keywords": ["nim", "barrier", "concurrent", "deterministic"]
+    },
+    {
+      "title": "SQLite Read-Only Audit Tools",
+      "url": "https://docs.example.test/sql",
+      "snippet": "dynlib libsqlite3.so.0 provides read-only sql_query, sql_schema, and sql_check.",
+      "keywords": ["nim", "sql", "sqlite", "audit"]
+    },
+    {
+      "title": "ANSI Juxtaposed Renderer",
+      "url": "https://docs.example.test/renderer",
+      "snippet": "Side-by-side interlocutor columns with distinct ANSI colors and UTF-8 wrapping.",
+      "keywords": ["nim", "ansi", "renderer", "cli"]
+    },
+    {
+      "title": "Fail-Closed Validation Contract",
+      "url": "https://docs.example.test/validation",
+      "snippet": "Strict schemaVersion 1.0 enforcement and mkInfo routing isolation.",
+      "keywords": ["nim", "schema", "validation", "security"]
+    }
+  ],
+  "pages": {
+    "https://example.test/doc": {
+      "status": 200,
+      "contentType": "text/html",
+      "body": "<html><head><title>Nimgraph Doc</title><style>body{color:red}</style><script>alert('xss')</script></head><body><h1>Nimgraph Spec</h1><p>Hello from offline fixture doc. Delta commits ensure determinism.</p></body></html>"
+    },
+    "https://docs.example.test/barrier": {
+      "status": 200,
+      "contentType": "text/html",
+      "body": "<html><body><h2>Barrier Semantics</h2><p>Concurrent fanOutFanIn branches synchronize via csBarrier before ncMerge.</p></body></html>"
+    },
+    "https://docs.example.test/notfound": {
+      "status": 404,
+      "contentType": "text/html",
+      "body": "<html><body><p>Not Found</p></body></html>"
+    },
+    "https://docs.example.test/server-error": {
+      "status": 500,
+      "contentType": "text/plain",
+      "body": "Internal Server Error"
+    }
+  }
+}

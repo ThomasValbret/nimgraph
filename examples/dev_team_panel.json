@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "1.0",
+  "id": "dev_team_panel",
+  "name": "Dev-Team Multi-Interlocutor Architecture Panel",
+  "motif": "concurrentPanel",
+  "maxSteps": 24,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "arch_panel",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Architecture review for: {{prompt}}",
+      "outputSlot": "arch_notes",
+      "meta": {}
+    },
+    {
+      "id": "dev_panel",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Implementation plan for: {{prompt}}",
+      "outputSlot": "dev_notes",
+      "meta": {}
+    },
+    {
+      "id": "rev_panel",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Risk and test review for: {{prompt}}",
+      "outputSlot": "rev_notes",
+      "meta": {}
+    },
+    {
+      "id": "panel_merge",
+      "category": "ncMerge",
+      "outputSlot": "panel_bundle",
+      "meta": {}
+    },
+    {
+      "id": "mod_synthesis",
+      "category": "ncLlm",
+      "roleId": "moderator",
+      "interlocutorId": "moderator",
+      "promptTemplate": "Synthesize panel consensus from: {{slot:panel_bundle}}",
+      "outputSlot": "consensus",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "arch_panel", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "dev_panel", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "start", "to": "rev_panel", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "arch_panel", "to": "panel_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "dev_panel", "to": "panel_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e6", "from": "rev_panel", "to": "panel_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e7", "from": "panel_merge", "to": "mod_synthesis", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e8", "from": "mod_synthesis", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

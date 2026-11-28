@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "2.0",
+  "id": "bad_wrong_schema",
+  "name": "Unsupported SchemaVersion 2.0",
+  "motif": "sequential",
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

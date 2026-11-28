@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0",
+  "id": "debate_demo",
+  "name": "Bounded Multi-Round Debate with Moderator Consensus",
+  "motif": "debate",
+  "maxSteps": 32,
+  "slots": {
+    "round": 0,
+    "round_transcript": "",
+    "debate_done": false
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "debater_arch",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Architect round {{slot:round}} on {{prompt}} (prior: {{slot:round_transcript}})",
+      "outputSlot": "arch_out",
+      "meta": {}
+    },
+    {
+      "id": "debater_rev",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Reviewer round {{slot:round}} on {{prompt}} (prior: {{slot:round_transcript}})",
+      "outputSlot": "rev_out",
+      "meta": {}
+    },
+    {
+      "id": "round_merge",
+      "category": "ncMerge",
+      "reads": ["arch_out", "rev_out", "round"],
+      "writes": ["round_transcript", "round", "debate_done"],
+      "outputSlot": "round_transcript",
+      "mergeMode": "object",
+      "iterationSlot": "round",
+      "approvedSlot": "debate_done",
+      "maxIterations": 2,
+      "approveOnIteration": 2,
+      "meta": {}
+    },
+    {
+      "id": "debate_gate",
+      "category": "ncRouter",
+      "reads": ["debate_done"],
+      "routes": [
+        { "whenSlot": "debate_done", "equals": true, "target": "moderator_close" },
+        { "whenSlot": "debate_done", "equals": false, "target": "round_bcast" }
+      ],
+      "meta": {}
+    },
+    {
+      "id": "round_bcast",
+      "category": "ncMerge",
+      "mergeMode": "passthrough",
+      "meta": {}
+    },
+    {
+      "id": "moderator_close",
+      "category": "ncLlm",
+      "roleId": "moderator",
+      "interlocutorId": "moderator",
+      "promptTemplate": "Final consensus from: {{slot:round_transcript}}",
+      "outputSlot": "consensus",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "debater_arch", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "debater_rev", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "debater_arch", "to": "round_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e4", "from": "debater_rev", "to": "round_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "round_merge", "to": "debate_gate", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e6", "from": "debate_gate", "to": "round_bcast", "kind": "mkControl", "semantics": "csDirect", "slotId": "debate_done", "meta": { "loopBack": true } },
+    { "id": "e7", "from": "debate_gate", "to": "moderator_close", "kind": "mkData", "semantics": "csDirect", "slotId": "debate_done", "meta": {} },
+    { "id": "e8", "from": "round_bcast", "to": "debater_arch", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e9", "from": "round_bcast", "to": "debater_rev", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e10", "from": "moderator_close", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

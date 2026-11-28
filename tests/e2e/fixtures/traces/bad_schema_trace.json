@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "99.0",
+  "graphId": "invalid_trace",
+  "mode": "mock",
+  "prompt": "Unsupported version",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "requestCount": 0,
+    "spentEur": 0.0
+  },
+  "events": [],
+  "deltas": [],
+  "finalState": {
+    "version": 0,
+    "slots": {}
+  },
+  "status": "ok"
+}

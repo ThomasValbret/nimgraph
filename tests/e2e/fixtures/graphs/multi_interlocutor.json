@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0",
+  "id": "multi_interlocutor",
+  "name": "Concurrent Three-Interlocutor Panel",
+  "motif": "concurrentPanel",
+  "maxSteps": 32,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "arch_llm",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Architecture perspective on: {{prompt}}",
+      "outputSlot": "arch_view",
+      "meta": {}
+    },
+    {
+      "id": "dev_llm",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Implementation perspective on: {{prompt}}",
+      "outputSlot": "dev_view",
+      "meta": {}
+    },
+    {
+      "id": "rev_llm",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Verification perspective on: {{prompt}}",
+      "outputSlot": "rev_view",
+      "meta": {}
+    },
+    { "id": "merge", "category": "ncMerge", "outputSlot": "panel_summary", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "arch_llm", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "dev_llm", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "start", "to": "rev_llm", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "arch_llm", "to": "merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "dev_llm", "to": "merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e6", "from": "rev_llm", "to": "merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e7", "from": "merge", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "id": "bad_unknown_enum",
+  "name": "Unknown Closed Enum Fixture",
+  "motif": "sequential",
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "custom", "category": "ncCustomPlugin", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "custom", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "custom", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

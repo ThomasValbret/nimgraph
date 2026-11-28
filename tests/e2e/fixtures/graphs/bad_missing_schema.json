@@ -1,0 +1,13 @@
+{
+  "id": "bad_missing_schema",
+  "name": "Missing SchemaVersion Fixture",
+  "motif": "sequential",
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}
