@@ -68,10 +68,7 @@ proc buildOpenAiRequestBody*(req: LlmRequest, effectiveModel: string, streaming:
   if req.tools.len > 0:
     var toolsArr = newJArray()
     for t in req.tools:
-      let paramsNode = if t.parameters.isNil or t.parameters.kind == JNull:
-                         %*{"type": "object", "properties": {}}
-                       else:
-                         t.parameters
+      let paramsNode = normalizeRootToolSchema(t.parameters)
       toolsArr.add(%*{
         "type": "function",
         "function": {
@@ -91,7 +88,7 @@ proc buildOpenAiRequestBody*(req: LlmRequest, effectiveModel: string, streaming:
       "type": "json_schema",
       "json_schema": {
         "name": "response",
-        "schema": req.responseSchema
+        "schema": normalizeToolSchema(req.responseSchema)
       }
     }
   result = body
@@ -187,10 +184,16 @@ proc parseOpenAiResponse*(rawBody, effectiveModel: string,
     return
 
   let msg = choice["message"]
-  let content = if msg.hasKey("content") and msg["content"].kind == JString:
-                  msg["content"].getStr()
-                else:
-                  ""
+  var content = ""
+  if msg.hasKey("content"):
+    if msg["content"].kind == JString:
+      content = msg["content"].getStr()
+    elif msg["content"].kind == JArray:
+      var parts: seq[string] = @[]
+      for part in msg["content"].items:
+        if part.kind == JObject and part.hasKey("text") and part["text"].kind == JString:
+          parts.add(part["text"].getStr())
+      content = parts.join("")
   let finishReason = if choice.hasKey("finish_reason") and choice["finish_reason"].kind == JString:
                        choice["finish_reason"].getStr()
                      else:

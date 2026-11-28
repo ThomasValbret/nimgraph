@@ -1330,3 +1330,45 @@ suite "LLM Providers, Keys & Budget (T1, T4, T5, T9, R2, R28, R36, R37)":
     check(props["optNote"]["type"].kind == JString)
     check(props["optNote"]["type"].getStr() == "string")
     check(props["optNote"]["nullable"].getBool() == true)
+
+    # Parité OpenAI-compatible : même normalisation portable des schémas d'outils et responseSchema
+    let oaiReqUnionSchema = buildOpenAiRequestBody(LlmRequest(
+      messages: @[LlmMessage(role: lrUser, content: "check sql")],
+      tools: @[LlmToolSpec(
+        name: "sql_check",
+        description: "SQL check",
+        parameters: %*{
+          "type": "object",
+          "properties": {
+            "assertions": {"type": "array"},
+            "setupSql": {"type": ["string", "array"]},
+            "optNote": {"type": ["null", "string"]},
+            "nestedObj": {"type": "object"}
+          }
+        }
+      )],
+      responseSchema: %*{
+        "type": "object",
+        "properties": {
+          "tags": {"type": "array"}
+        }
+      }
+    ), "gpt-4o-mini", streaming = false)
+    let oaiProps = oaiReqUnionSchema["tools"][0]["function"]["parameters"]["properties"]
+    check(oaiProps["assertions"]["type"].getStr() == "array")
+    check(oaiProps["assertions"]["items"]["type"].getStr() == "string")
+    check(oaiProps["setupSql"]["type"].kind == JString)
+    check(oaiProps["setupSql"]["type"].getStr() == "string")
+    check(oaiProps["optNote"]["type"].getStr() == "string")
+    check(oaiProps["optNote"]["nullable"].getBool() == true)
+    check(oaiProps["nestedObj"]["properties"].kind == JObject)
+    let oaiRespProps = oaiReqUnionSchema["response_format"]["json_schema"]["schema"]["properties"]
+    check(oaiRespProps["tags"]["items"]["type"].getStr() == "string")
+
+    # Réponse OpenAI-compatible avec content en tableau de fragments texte (passerelles OpenRouter/Anthropic/Azure)
+    let oaiPartsResp = parseOpenAiResponse(
+      """{"model":"gpt-4o-mini","choices":[{"message":{"role":"assistant","content":[{"type":"text","text":"Hello "},{"type":"text","text":"world"}]},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}""",
+      "gpt-4o-mini"
+    )
+    check(oaiPartsResp.ok)
+    check(oaiPartsResp.response.content == "Hello world")

@@ -184,6 +184,64 @@ proc canonicalLlmJson*(n: JsonNode): JsonNode =
         obj[k] = canonicalLlmJson(n[k])
       result = obj
 
+proc normalizeToolSchema*(node: JsonNode): JsonNode =
+  ## Normalise un schéma JSON pour assurer la compatibilité inter-fournisseurs LLM (Gemini, OpenAI, Mistral, etc.).
+  if node.isNil or node.kind == JNull:
+    result = newJNull()
+    return
+  case node.kind
+  of JObject:
+    var keys: seq[string] = @[]
+    for k in node.keys:
+      keys.add(k)
+    sort(keys)
+    var obj = newJObject()
+    var markNullable = false
+    for k in keys:
+      let v = node[k]
+      if k == "type" and v.kind == JArray:
+        var chosen = "string"
+        var picked = false
+        for item in v.items:
+          if item.kind == JString:
+            let tName = item.getStr().strip()
+            if toLowerAscii(tName) == "null":
+              markNullable = true
+            elif not picked and tName.len > 0:
+              chosen = tName
+              picked = true
+        obj["type"] = %chosen
+      else:
+        obj[k] = normalizeToolSchema(v)
+    if markNullable and not obj.hasKey("nullable"):
+      obj["nullable"] = %true
+    if obj.hasKey("type") and obj["type"].kind == JString:
+      let tLow = toLowerAscii(obj["type"].getStr())
+      if tLow == "array" and (not obj.hasKey("items") or obj["items"].kind != JObject):
+        obj["items"] = %*{"type": "string"}
+      elif tLow == "object" and (not obj.hasKey("properties") or obj["properties"].kind != JObject):
+        obj["properties"] = newJObject()
+    result = canonicalLlmJson(obj)
+  of JArray:
+    var arr = newJArray()
+    for item in node.items:
+      arr.add(normalizeToolSchema(item))
+    result = arr
+  else:
+    result = canonicalLlmJson(node)
+
+proc normalizeRootToolSchema*(node: JsonNode): JsonNode =
+  ## Garantit qu'un schéma racine de paramètres d'outil est un objet JSON Schema portable avec 'type' et 'properties'.
+  if node.isNil or node.kind != JObject:
+    result = %*{"properties": {}, "type": "object"}
+    return
+  var norm = normalizeToolSchema(node)
+  if not norm.hasKey("type") or norm["type"].kind != JString or toLowerAscii(norm["type"].getStr()) != "object":
+    norm["type"] = %"object"
+  if not norm.hasKey("properties") or norm["properties"].kind != JObject:
+    norm["properties"] = newJObject()
+  result = canonicalLlmJson(norm)
+
 proc checkLlmSchemaVersion*(node: JsonNode): Option[LlmError] =
   ## Vérifie strictement schemaVersion == "1.0" sur un artefact JSON LLM (I2, R9).
   if node.isNil or node.kind != JObject:

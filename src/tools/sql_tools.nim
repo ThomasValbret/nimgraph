@@ -560,7 +560,7 @@ proc registerSqlTools*(provider: var ToolProvider, workspaceRoot: string) =
         "type": "object",
         "properties": {
           "db": {"type": "string"},
-          "setupSql": {"type": ["string", "array"]}
+          "setupSql": {"type": "array", "items": {"type": "string"}}
         }
       }
     ),
@@ -643,7 +643,7 @@ proc registerSqlTools*(provider: var ToolProvider, workspaceRoot: string) =
           "db": {"type": "string"},
           "sql": {"type": "string"},
           "maxRows": {"type": "integer", "minimum": 1},
-          "setupSql": {"type": ["string", "array"]}
+          "setupSql": {"type": "array", "items": {"type": "string"}}
         }
       }
     ),
@@ -707,8 +707,8 @@ proc registerSqlTools*(provider: var ToolProvider, workspaceRoot: string) =
         "type": "object",
         "properties": {
           "db": {"type": "string"},
-          "assertions": {"type": "array"},
-          "setupSql": {"type": ["string", "array"]}
+          "assertions": {"type": "array", "items": {"type": "string"}},
+          "setupSql": {"type": "array", "items": {"type": "string"}}
         }
       }
     ),

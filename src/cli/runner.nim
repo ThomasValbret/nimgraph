@@ -986,11 +986,11 @@ proc buildLlmClientForMode(mode: string, hasMaxBudget: bool, maxBudgetEur: float
       return (false, LlmClient(), "Missing .keys or GEMINI_API_KEY for gemini mode (fail-closed)")
 
     if hasMaxBudget and maxBudgetEur == 0.0:
-      return (true, makeZeroBudgetClient("gemini-2.5-flash"), "")
+      return (true, makeZeroBudgetClient("gemini-3.8-flash"), "")
 
     let gCli = newGeminiLlmClient(GeminiConfig(
       apiKey: apiKey,
-      model: "gemini-2.5-flash",
+      model: "gemini-3.8-flash",
       budget: trackerOut,
       extraSecrets: secrets
     ))

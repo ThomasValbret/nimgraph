@@ -628,8 +628,14 @@ proc executeLlmNode(depsPtr: ptr RoleDepsBoxObj, nodeEdges: seq[EdgeDef], ctx: N
     return
 
   let iid = resolveInterlocutor(ctx.node, depsPtr[].roles, roleIdx)
-  let roleModel = if roleIdx >= 0 and depsPtr[].roles[roleIdx].model.len > 0: depsPtr[].roles[roleIdx].model
-                  else: getConfigStr(ctx.node, "model", depsPtr[].llmClient.model)
+  let rawRoleModel = if roleIdx >= 0 and depsPtr[].roles[roleIdx].model.len > 0: depsPtr[].roles[roleIdx].model
+                     else: getConfigStr(ctx.node, "model", depsPtr[].llmClient.model)
+  # Évite d'envoyer le modèle fictif "mock-model" vers un fournisseur LLM live (Gemini, OpenAI-compat, etc.)
+  let roleModel = if depsPtr[].llmClient.kind notin {lpMock, lpReplay} and
+                     rawRoleModel == "mock-model" and depsPtr[].llmClient.model.len > 0:
+                    depsPtr[].llmClient.model
+                  else:
+                    rawRoleModel
   let sysPrompt = if roleIdx >= 0: depsPtr[].roles[roleIdx].systemPrompt
                   else: getConfigStr(ctx.node, "systemPrompt")
   let tempOpt = if roleIdx >= 0 and depsPtr[].roles[roleIdx].temperature >= 0.0: some(depsPtr[].roles[roleIdx].temperature)
@@ -753,11 +759,18 @@ proc executeLlmNode(depsPtr: ptr RoleDepsBoxObj, nodeEdges: seq[EdgeDef], ctx: N
                  else: $iid
   let color = if roleIdx >= 0: depsPtr[].roles[roleIdx].color else: ""
 
+  var effectiveContent = respContent
+  if effectiveContent.strip().len == 0 and respToolCalls.len > 0:
+    var tcSummaries: seq[string] = @[]
+    for tc in respToolCalls:
+      tcSummaries.add(tc.name & "(" & tc.argsJson & ")")
+    effectiveContent = "[tool_call] " & tcSummaries.join(", ")
+
   let utteranceEv = InfoEvent(
     nodeId: ctx.node.id,
     interlocutorId: iid,
     kind: "utterance",
-    text: respContent,
+    text: effectiveContent,
     meta: canonicalJson(%*{
       "color": color,
       "estimatedCostEur": respUsage.estimatedCostEur,
@@ -794,7 +807,7 @@ proc executeLlmNode(depsPtr: ptr RoleDepsBoxObj, nodeEdges: seq[EdgeDef], ctx: N
       seqInNode: deltaSeq,
       slotId: SlotId(outSlot),
       op: doSet,
-      value: %respContent,
+      value: %effectiveContent,
       step: ctx.step,
       reason: "llm_output"
     ))

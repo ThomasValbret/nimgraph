@@ -248,3 +248,37 @@ suite "Tools SQL (T10, R2, R12, R21)":
           check(args[i].ok)
       finally:
         removeDir(tmp)
+
+  test "Cross-LLM schema portability across all 17 built-in tools":
+    proc checkPortableSchema(node: JsonNode, path: string) =
+      if node.isNil or node.kind != JObject:
+        return
+      if node.hasKey("type"):
+        check(node["type"].kind == JString)
+        let t = node["type"].getStr()
+        if t == "array":
+          check(node.hasKey("items") and node["items"].kind == JObject)
+          check(node["items"].hasKey("type") and node["items"]["type"].kind == JString)
+        elif t == "object":
+          check(node.hasKey("properties") and node["properties"].kind == JObject)
+      for k, v in node.pairs:
+        if v.kind == JObject:
+          checkPortableSchema(v, path & "." & k)
+        elif v.kind == JArray:
+          for idx, item in v:
+            if item.kind == JObject:
+              checkPortableSchema(item, path & "." & k & "[" & $idx & "]")
+
+    let tmp = makeTempRoot("schemas")
+    try:
+      let prov = defaultToolProvider(tmp)
+      let specs = prov.listTools()
+      check(specs.len == 17)
+      for spec in specs:
+        check(not spec.inputSchema.isNil and spec.inputSchema.kind == JObject)
+        check(spec.inputSchema.hasKey("type") and spec.inputSchema["type"].kind == JString and
+              spec.inputSchema["type"].getStr() == "object")
+        check(spec.inputSchema.hasKey("properties") and spec.inputSchema["properties"].kind == JObject)
+        checkPortableSchema(spec.inputSchema, spec.name)
+    finally:
+      removeDir(tmp)

@@ -13,44 +13,6 @@ type
     transport*: Option[HttpTransport]
     extraSecrets*: seq[string]
 
-proc sanitizeGeminiSchema(node: JsonNode): JsonNode =
-  ## Normalise un schéma JSON pour le protobuf Schema Gemini v1beta (type scalaire unique).
-  if node.isNil or node.kind == JNull:
-    result = newJNull()
-    return
-  case node.kind
-  of JObject:
-    var obj = newJObject()
-    var markNullable = false
-    for k, v in node.pairs:
-      if k == "type" and v.kind == JArray:
-        var chosen = "string"
-        var picked = false
-        for item in v.items:
-          if item.kind == JString:
-            let tName = item.getStr()
-            if tName == "null":
-              markNullable = true
-            elif not picked and tName.len > 0:
-              chosen = tName
-              picked = true
-        obj["type"] = %chosen
-      else:
-        obj[k] = sanitizeGeminiSchema(v)
-    if markNullable and not obj.hasKey("nullable"):
-      obj["nullable"] = %true
-    if obj.hasKey("type") and obj["type"].kind == JString and
-       toLowerAscii(obj["type"].getStr()) == "array" and not obj.hasKey("items"):
-      obj["items"] = %*{"type": "string"}
-    result = obj
-  of JArray:
-    var arr = newJArray()
-    for item in node.items:
-      arr.add(sanitizeGeminiSchema(item))
-    result = arr
-  else:
-    result = copy(node)
-
 proc buildGeminiRequestBody*(req: LlmRequest): JsonNode =
   ## Construit le corps JSON Gemini v1beta avec systemInstruction et regroupement lrTool (SPEC 8.3).
   var body = newJObject()
@@ -130,10 +92,7 @@ proc buildGeminiRequestBody*(req: LlmRequest): JsonNode =
   if req.tools.len > 0:
     var decls = newJArray()
     for t in req.tools:
-      let paramsNode = if t.parameters.isNil or t.parameters.kind == JNull:
-                         %*{"type": "object", "properties": {}}
-                       else:
-                         sanitizeGeminiSchema(t.parameters)
+      let paramsNode = normalizeRootToolSchema(t.parameters)
       decls.add(%*{
         "name": t.name,
         "description": t.description,
@@ -151,7 +110,7 @@ proc buildGeminiRequestBody*(req: LlmRequest): JsonNode =
     hasGenCfg = true
   if not req.responseSchema.isNil and req.responseSchema.kind != JNull:
     genCfg["responseMimeType"] = %"application/json"
-    genCfg["responseSchema"] = sanitizeGeminiSchema(req.responseSchema)
+    genCfg["responseSchema"] = normalizeToolSchema(req.responseSchema)
     hasGenCfg = true
   if hasGenCfg:
     body["generationConfig"] = genCfg
@@ -511,7 +470,7 @@ proc invokeGemini(cfg: GeminiConfig, effectiveModel, effectiveBase: string,
 
 proc newGeminiLlmClient*(cfg: GeminiConfig): LlmClient =
   ## Construit un client LLM Gemini v1beta protégé par BudgetTracker < 10 EUR (I1, R36, R37).
-  let effectiveModel = if cfg.model.len > 0: cfg.model else: "gemini-2.5-flash"
+  let effectiveModel = if cfg.model.len > 0: cfg.model else: "gemini-3.8-flash"
   let rawBase = if cfg.baseUrl.len > 0:
                   cfg.baseUrl
                 else:
