@@ -1432,30 +1432,36 @@ suite "Roles & Factories (T1, T2, T4, T5, T8, T11)":
     check(mCheck.output["passed"].getBool())
 
   test "Cross-LLM safeguards: mock-model fallback on live clients and non-empty tool_call utterance":
+    type CrossLlmBox = ref object
+      capturedModel: string
+    proc makeLiveStub(b: CrossLlmBox): LlmClient =
+      result = LlmClient(
+        kind: lpOpenAiCompat,
+        model: "gpt-4o-mini",
+        generate: proc(req: LlmRequest): LlmResult {.gcsafe.} =
+          b.capturedModel = req.model
+          result = llmOk(LlmResponse(
+            model: req.model,
+            content: "",
+            toolCalls: @[LlmToolCall(id: "tc_1", name: "doc_search", arguments: %*{"query": "SPEC"})],
+            finishReason: "tool_calls",
+            usage: LlmUsage(inputTokens: 10, outputTokens: 5, totalTokens: 15, estimatedCostEur: 0.0001)
+          ))
+        ,
+        generateStream: proc(req: LlmRequest, onChunk: LlmChunkProc): LlmResult {.gcsafe.} =
+          if onChunk.isNil:
+            discard
+          result = llmOk(LlmResponse(model: req.model, content: ""))
+      )
+
     let catRes = loadRolesDir("roles")
     check(catRes.ok)
     let ws = makeTempWorkspace("cross_llm")
     defer: removeDir(ws)
     let tools = defaultToolProvider(ws)
 
-    var capturedModel = ""
-    let liveStub = LlmClient(
-      kind: lpOpenAiCompat,
-      model: "gpt-4o-mini",
-      generate: proc(req: LlmRequest): LlmResult {.gcsafe.} =
-        capturedModel = req.model
-        result = llmOk(LlmResponse(
-          model: req.model,
-          content: "",
-          toolCalls: @[LlmToolCall(id: "tc_1", name: "doc_search", arguments: %*{"query": "SPEC"})],
-          finishReason: "tool_calls",
-          usage: LlmUsage(inputTokens: 10, outputTokens: 5, totalTokens: 15, estimatedCostEur: 0.0001)
-        ))
-      ,
-      generateStream: proc(req: LlmRequest, onChunk: LlmChunkProc): LlmResult {.gcsafe.} =
-        discard onChunk
-        result = llmOk(LlmResponse(model: req.model, content: ""))
-    )
+    let box = CrossLlmBox(capturedModel: "")
+    let liveStub = makeLiveStub(box)
 
     let g = makeSimpleLlmGraph("g_cross_llm", "architect", "Audit {{prompt}}")
     let deps = RoleRuntimeDeps(
@@ -1465,7 +1471,7 @@ suite "Roles & Factories (T1, T2, T4, T5, T8, T11)":
     )
     let runRes = runGraph(g, buildNodeRegistry(deps, g), RunConfig(runId: RunId("cross-1")))
     check(runRes.status == rsCompleted)
-    check(capturedModel == "gpt-4o-mini")
+    check(box.capturedModel == "gpt-4o-mini")
     let ans = runRes.finalState.getSlot(SlotId("answer")).get().getStr()
     check(ans.startsWith("[tool_call] doc_search("))
     var sawUtterance = false

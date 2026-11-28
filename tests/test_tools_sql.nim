@@ -265,9 +265,11 @@ suite "Tools SQL (T10, R2, R12, R21)":
         if v.kind == JObject:
           checkPortableSchema(v, path & "." & k)
         elif v.kind == JArray:
-          for idx, item in v:
+          var idx = 0
+          for item in v.items:
             if item.kind == JObject:
               checkPortableSchema(item, path & "." & k & "[" & $idx & "]")
+            idx = idx + 1
 
     let tmp = makeTempRoot("schemas")
     try:

@@ -1,6 +1,6 @@
 # `nimgraph`
 
-Cadre modulaire d'exécution de graphes multi-nœuds agentiques en Nim (>= 2.2.0, sans dépendance Nimble externe) doté d'une interface CLI non interactive (`orch` / `nimgraph`) à rendu ANSI coloré multi-interlocuteurs juxtaposé.
+Cadre modulaire d'exécution de graphes multi-nœuds agentiques en Nim (>= 2.4.0, sans dépendance Nimble externe) doté d'une interface CLI non interactive (`orch` / `nimgraph`) à rendu ANSI coloré multi-interlocuteurs juxtaposé.
 
 La spécification normative complète fait autorité dans [docs/SPEC.md](docs/SPEC.md) et les règles d'ingénierie dans [AGENTS.md](AGENTS.md).
 

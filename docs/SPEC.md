@@ -6,7 +6,7 @@ Ce document est l'unique source de vérité normative pour le dépôt `nimgraph`
 
 ## 1. Périmètre, objectifs et réconciliation v1 (`SPEC 1`)
 
-`nimgraph` est un cadre d'exécution de graphes multi-nœuds agentiques écrit en Nim (>= 2.2.0, sans dépendance Nimble externe) et doté d'une interface en ligne de commande (CLI) non interactive à rendu coloré multi-interlocuteurs.
+`nimgraph` est un cadre d'exécution de graphes multi-nœuds agentiques écrit en Nim (>= 2.4.0, sans dépendance Nimble externe) et doté d'une interface en ligne de commande (CLI) non interactive à rendu coloré multi-interlocuteurs.
 
 La version 1 couvre :
 - un noyau autonome (`src/core/`) exécutant des graphes dirigés à trois plans (Contrôle, Données, Info) ;
@@ -264,4 +264,4 @@ En vertu du mandat `nimgraph` (`ORIGINAL_REQUEST.md` R1), les quatre questions o
 - **Q1 (Conflits de slots concurrents et sélection de rôle)** : résolu via `ConflictPolicy` (`cpFailClosed` par défaut ou `cpNodeIdOrder` explicite) à la barrière de super-étape triée par `(NodeId, seqInNode)`, et sélection de rôle statique/déclarative via `ncRouter`.
 - **Q2 (Saturation des canaux)** : résolu par capacité bornée positive (`capacity > 0` pour `csQueue`, défaut 64) et échec fermé (`ekChannel`) à saturation, excepté `csLatest` qui écrase l'unique emplacement.
 - **Q3 (Mémoire inter-tours et projection CLI)** : résolu par stockage exclusif de l'état inter-tours dans les `Slot`s (`R31`) et projection CLI exclusivement alimentée par `InfoEvent` (`mkInfo`, `SPEC 5.4`) étiquetés par `InterlocutorId`.
-- **Q4 (Fournisseurs natifs vs `NimAgentLibrary` et budget)** : résolu par implémentation native Nim 2.2.10 sans héritage (`D7`, `I1`) et garde budgétaire stricte `< 10.0 EUR` sur les appels live via `.keys`.
+- **Q4 (Fournisseurs natifs vs `NimAgentLibrary` et budget)** : résolu par implémentation native Nim >= 2.4.0 sans héritage (`D7`, `I1`) et garde budgétaire stricte `< 10.0 EUR` sur les appels live via `.keys`.

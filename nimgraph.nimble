@@ -8,7 +8,7 @@ srcDir        = "src"
 binDir        = "bin"
 namedBin      = {"cli/orch": "orch", "cli/nimgraph": "nimgraph"}.toTable
 
-requires "nim >= 2.2.0"
+requires "nim >= 2.4.0"
 
 task test, "Run offline unit and integration tests":
   var files = listFiles("tests")
