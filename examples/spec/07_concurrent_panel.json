@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.0",
+  "id": "spec_07_concurrent_panel",
+  "name": "SPEC 10.7 — ConcurrentPanel Multi-Interlocutor Motif",
+  "motif": "concurrentPanel",
+  "maxSteps": 24,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "panel_arch",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Avis architecture sur : {{prompt}}",
+      "outputSlot": "panel_arch",
+      "meta": {}
+    },
+    {
+      "id": "panel_rev",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Avis qualité/risques sur : {{prompt}}",
+      "outputSlot": "panel_rev",
+      "meta": {}
+    },
+    {
+      "id": "panel_sql",
+      "category": "ncLlm",
+      "roleId": "sql_auditor",
+      "interlocutorId": "sql_auditor",
+      "promptTemplate": "Avis intégrité données/SQL sur : {{prompt}}",
+      "outputSlot": "panel_sql",
+      "meta": {}
+    },
+    {
+      "id": "panel_merge",
+      "category": "ncMerge",
+      "reads": ["panel_arch", "panel_rev", "panel_sql"],
+      "writes": ["panel_merged"],
+      "outputSlot": "panel_merged",
+      "mergeMode": "object",
+      "meta": {}
+    },
+    {
+      "id": "panel_synth",
+      "category": "ncLlm",
+      "roleId": "moderator",
+      "interlocutorId": "moderator",
+      "promptTemplate": "Synthèse du panel : {{slot:panel_merged}}",
+      "outputSlot": "consensus",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "panel_arch", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "panel_rev", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "start", "to": "panel_sql", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "panel_arch", "to": "panel_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "panel_rev", "to": "panel_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e6", "from": "panel_sql", "to": "panel_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e7", "from": "panel_merge", "to": "panel_synth", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e8", "from": "panel_synth", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

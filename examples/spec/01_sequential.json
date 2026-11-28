@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0",
+  "id": "spec_01_sequential",
+  "name": "SPEC 10.1 — Sequential Chain Motif",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "step_a",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Propose l'architecture clé pour : {{prompt}}",
+      "outputSlot": "slot_a",
+      "meta": {}
+    },
+    {
+      "id": "step_b",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Propose un plan d'implémentation Nim à partir de : {{slot:slot_a}}",
+      "outputSlot": "slot_b",
+      "meta": {}
+    },
+    {
+      "id": "step_c",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Valide les risques et tests clés pour : {{slot:slot_b}}",
+      "outputSlot": "slot_c",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "step_a", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "step_a", "to": "step_b", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "step_b", "to": "step_c", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e4", "from": "step_c", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

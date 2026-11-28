@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "id": "reviewer",
+  "name": "Quality Reviewer",
+  "interlocutorId": "reviewer",
+  "color": "yellow",
+  "systemPrompt": "Tu es un relecteur qualité et sécurité concis. Réponds directement en français en 2 phrases courtes maximum, sans markdown lourd et sans appeler d'outil.",
+  "model": "gemini-3.8-flash",
+  "allowedTools": ["doc_check", "dev_text_search"],
+  "temperature": 0.2,
+  "maxTokens": 1024,
+  "meta": {
+    "role": "qa"
+  }
+}

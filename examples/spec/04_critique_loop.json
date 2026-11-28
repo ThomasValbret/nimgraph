@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0",
+  "id": "spec_04_critique_loop",
+  "name": "SPEC 10.4 — CritiqueLoop Bounded Refinement Motif",
+  "motif": "critiqueLoop",
+  "maxSteps": 24,
+  "slots": {
+    "critique": "",
+    "iteration": 0,
+    "approved": false
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "producer",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "reads": ["prompt", "critique"],
+      "writes": ["draft"],
+      "promptTemplate": "Rédige ou affine une proposition pour : {{prompt}} (critique précédente : {{slot:critique}})",
+      "outputSlot": "draft",
+      "meta": {}
+    },
+    {
+      "id": "critic",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "reads": ["draft", "iteration"],
+      "writes": ["critique", "iteration", "approved"],
+      "promptTemplate": "Critique de manière constructive cette proposition : {{slot:draft}}",
+      "outputSlot": "critique",
+      "iterationSlot": "iteration",
+      "approvedSlot": "approved",
+      "maxIterations": 2,
+      "approveOnIteration": 2,
+      "meta": {}
+    },
+    {
+      "id": "loop_gate",
+      "category": "ncRouter",
+      "reads": ["approved"],
+      "routes": [
+        { "whenSlot": "approved", "equals": true, "target": "end" },
+        { "whenSlot": "approved", "equals": false, "target": "producer" }
+      ],
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "producer", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "producer", "to": "critic", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "critic", "to": "loop_gate", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e4", "from": "loop_gate", "to": "producer", "kind": "mkControl", "semantics": "csDirect", "slotId": "approved", "meta": { "loopBack": true } },
+    { "id": "e5", "from": "loop_gate", "to": "end", "kind": "mkControl", "semantics": "csDirect", "slotId": "approved", "meta": {} }
+  ],
+  "meta": {}
+}

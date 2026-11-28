@@ -1304,3 +1304,29 @@ suite "LLM Providers, Keys & Budget (T1, T4, T5, T9, R2, R28, R36, R37)":
       )]
     ))
     check(gemReqNullArgs["contents"][0]["parts"][0]["functionCall"]["args"].kind == JObject)
+
+    # Normalisation des types union JSON Schema et tableaux sans items (ex. sql_tools) pour Gemini v1beta
+    let gemReqUnionSchema = buildGeminiRequestBody(LlmRequest(
+      messages: @[LlmMessage(role: lrUser, content: "check sql")],
+      tools: @[LlmToolSpec(
+        name: "sql_check",
+        description: "SQL check",
+        parameters: %*{
+          "type": "object",
+          "properties": {
+            "assertions": {"type": "array"},
+            "setupSql": {"type": ["string", "array"]},
+            "optNote": {"type": ["null", "string"]}
+          }
+        }
+      )]
+    ))
+    let props = gemReqUnionSchema["tools"][0]["functionDeclarations"][0]["parameters"]["properties"]
+    check(props["assertions"]["type"].getStr() == "array")
+    check(props["assertions"].hasKey("items"))
+    check(props["assertions"]["items"]["type"].getStr() == "string")
+    check(props["setupSql"]["type"].kind == JString)
+    check(props["setupSql"]["type"].getStr() == "string")
+    check(props["optNote"]["type"].kind == JString)
+    check(props["optNote"]["type"].getStr() == "string")
+    check(props["optNote"]["nullable"].getBool() == true)

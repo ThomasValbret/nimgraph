@@ -1,0 +1,204 @@
+{
+  "deltas": [
+    {
+      "nodeId": "debater_arch",
+      "slot": "arch_out",
+      "step": 1,
+      "value": "Privilégiez l'échec fermé par défaut pour garantir l'intégrité des états et simplifier le raisonnement via les types Result en Nim. Réservez la tolérance aux erreurs partielles aux frontières d'E/S et aux pipelines où une dégradation gracieuse est explicitement requise."
+    },
+    {
+      "nodeId": "debater_rev",
+      "slot": "rev_out",
+      "step": 1,
+      "value": "L'échec fermé protège l'intégrité mais expose le système à des dénis de service massifs en bloquant des opérations légitimes lors d'anomalies mineures. À l'inverse, la tolérance partielle maintient la disponibilité au détriment de la sécurité, risquant d'ignorer silencieusement des corruptions d'état ou des attaques en cours."
+    },
+    {
+      "nodeId": "round_merge",
+      "slot": "round_transcript",
+      "step": 2,
+      "value": "{\"arch_out\":\"Privilégiez l'échec fermé par défaut pour garantir l'intégrité des états et simplifier le raisonnement via les types Result en Nim. Réservez la tolérance aux erreurs partielles aux frontières d'E/S et aux pipelines où une dégradation gracieuse est explicitement requise.\",\"rev_out\":\"L'échec fermé protège l'intégrité mais expose le système à des dénis de service massifs en bloquant des opérations légitimes lors d'anomalies mineures. À l'inverse, la tolérance partielle maintient la disponibilité au détriment de la sécurité, risquant d'ignorer silencieusement des corruptions d'état ou des attaques en cours.\"}"
+    },
+    {
+      "nodeId": "round_merge",
+      "slot": "round",
+      "step": 2,
+      "value": 1
+    },
+    {
+      "nodeId": "round_merge",
+      "slot": "debate_done",
+      "step": 2,
+      "value": false
+    },
+    {
+      "nodeId": "debater_arch",
+      "slot": "arch_out",
+      "step": 5,
+      "value": "Adoptez une approche hybride cloisonnée : appliquez strictement l'échec fermé au cœur de domaine pour éliminer tout risque de corruption d'état critique. Isolez la tolérance aux pannes partielles aux adaptateurs périphériques via des disjoncteurs pour préserver la disponibilité globale."
+    },
+    {
+      "nodeId": "debater_rev",
+      "slot": "rev_out",
+      "step": 5,
+      "value": "L'échec fermé systématique transforme le moindre incident transitoire en déni de service global, pénalisant la résilience en production. Cependant, tolérer des erreurs partielles sans isolation stricte risque de propager des données corrompues et de masquer des exploitations actives."
+    },
+    {
+      "nodeId": "round_merge",
+      "slot": "round_transcript",
+      "step": 6,
+      "value": "{\"arch_out\":\"Adoptez une approche hybride cloisonnée : appliquez strictement l'échec fermé au cœur de domaine pour éliminer tout risque de corruption d'état critique. Isolez la tolérance aux pannes partielles aux adaptateurs périphériques via des disjoncteurs pour préserver la disponibilité globale.\",\"rev_out\":\"L'échec fermé systématique transforme le moindre incident transitoire en déni de service global, pénalisant la résilience en production. Cependant, tolérer des erreurs partielles sans isolation stricte risque de propager des données corrompues et de masquer des exploitations actives.\"}"
+    },
+    {
+      "nodeId": "round_merge",
+      "slot": "round",
+      "step": 6,
+      "value": 2
+    },
+    {
+      "nodeId": "round_merge",
+      "slot": "debate_done",
+      "step": 6,
+      "value": true
+    },
+    {
+      "nodeId": "moderator_close",
+      "slot": "consensus",
+      "step": 8,
+      "value": "Le consensus valide une stratégie hybride appliquant un échec fermé strict au cœur de domaine pour garantir l'intégrité des données critiques. La disponibilité globale reste préservée en cantonnant la tolérance aux pannes aux adaptateurs périphériques via des disjoncteurs."
+    }
+  ],
+  "error": null,
+  "events": [
+    {
+      "interlocutorId": "architect",
+      "kind": "utterance",
+      "meta": {
+        "color": "cyan",
+        "estimatedCostEur": 0.001018,
+        "finishReason": "STOP",
+        "inputTokens": 241,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 67,
+        "roleId": "architect",
+        "roleName": "System Architect",
+        "totalTokens": 610
+      },
+      "nodeId": "debater_arch",
+      "seq": 13,
+      "text": "Privilégiez l'échec fermé par défaut pour garantir l'intégrité des états et simplifier le raisonnement via les types Result en Nim. Réservez la tolérance aux erreurs partielles aux frontières d'E/S et aux pipelines où une dégradation gracieuse est explicitement requise.",
+      "timestampMs": 13
+    },
+    {
+      "interlocutorId": "reviewer",
+      "kind": "utterance",
+      "meta": {
+        "color": "yellow",
+        "estimatedCostEur": 0.00107,
+        "finishReason": "STOP",
+        "inputTokens": 207,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 82,
+        "roleId": "reviewer",
+        "roleName": "Quality Reviewer",
+        "totalTokens": 566
+      },
+      "nodeId": "debater_rev",
+      "seq": 18,
+      "text": "L'échec fermé protège l'intégrité mais expose le système à des dénis de service massifs en bloquant des opérations légitimes lors d'anomalies mineures. À l'inverse, la tolérance partielle maintient la disponibilité au détriment de la sécurité, risquant d'ignorer silencieusement des corruptions d'état ou des attaques en cours.",
+      "timestampMs": 18
+    },
+    {
+      "interlocutorId": "architect",
+      "kind": "utterance",
+      "meta": {
+        "color": "cyan",
+        "estimatedCostEur": 0.001304,
+        "finishReason": "STOP",
+        "inputTokens": 400,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 63,
+        "roleId": "architect",
+        "roleName": "System Architect",
+        "totalTokens": 831
+      },
+      "nodeId": "debater_arch",
+      "seq": 52,
+      "text": "Adoptez une approche hybride cloisonnée : appliquez strictement l'échec fermé au cœur de domaine pour éliminer tout risque de corruption d'état critique. Isolez la tolérance aux pannes partielles aux adaptateurs périphériques via des disjoncteurs pour préserver la disponibilité globale.",
+      "timestampMs": 52
+    },
+    {
+      "interlocutorId": "reviewer",
+      "kind": "utterance",
+      "meta": {
+        "color": "yellow",
+        "estimatedCostEur": 0.001204,
+        "finishReason": "STOP",
+        "inputTokens": 366,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 59,
+        "roleId": "reviewer",
+        "roleName": "Quality Reviewer",
+        "totalTokens": 842
+      },
+      "nodeId": "debater_rev",
+      "seq": 57,
+      "text": "L'échec fermé systématique transforme le moindre incident transitoire en déni de service global, pénalisant la résilience en production. Cependant, tolérer des erreurs partielles sans isolation stricte risque de propager des données corrompues et de masquer des exploitations actives.",
+      "timestampMs": 57
+    },
+    {
+      "interlocutorId": "moderator",
+      "kind": "utterance",
+      "meta": {
+        "color": "red",
+        "estimatedCostEur": 0.000808,
+        "finishReason": "STOP",
+        "inputTokens": 172,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 58,
+        "roleId": "moderator",
+        "roleName": "Panel Moderator",
+        "totalTokens": 646
+      },
+      "nodeId": "moderator_close",
+      "seq": 83,
+      "text": "Le consensus valide une stratégie hybride appliquant un échec fermé strict au cœur de domaine pour garantir l'intégrité des données critiques. La disponibilité globale reste préservée en cantonnant la tolérance aux pannes aux adaptateurs périphériques via des disjoncteurs.",
+      "timestampMs": 83
+    }
+  ],
+  "finalState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "arch_out": "Adoptez une approche hybride cloisonnée : appliquez strictement l'échec fermé au cœur de domaine pour éliminer tout risque de corruption d'état critique. Isolez la tolérance aux pannes partielles aux adaptateurs périphériques via des disjoncteurs pour préserver la disponibilité globale.",
+      "consensus": "Le consensus valide une stratégie hybride appliquant un échec fermé strict au cœur de domaine pour garantir l'intégrité des données critiques. La disponibilité globale reste préservée en cantonnant la tolérance aux pannes aux adaptateurs périphériques via des disjoncteurs.",
+      "debate_done": true,
+      "prompt": "Faut-il privilégier l'échec fermé ou la tolérance aux erreurs partielles ?",
+      "rev_out": "L'échec fermé systématique transforme le moindre incident transitoire en déni de service global, pénalisant la résilience en production. Cependant, tolérer des erreurs partielles sans isolation stricte risque de propager des données corrompues et de masquer des exploitations actives.",
+      "round": 2,
+      "round_transcript": "{\"arch_out\":\"Adoptez une approche hybride cloisonnée : appliquez strictement l'échec fermé au cœur de domaine pour éliminer tout risque de corruption d'état critique. Isolez la tolérance aux pannes partielles aux adaptateurs périphériques via des disjoncteurs pour préserver la disponibilité globale.\",\"rev_out\":\"L'échec fermé systématique transforme le moindre incident transitoire en déni de service global, pénalisant la résilience en production. Cependant, tolérer des erreurs partielles sans isolation stricte risque de propager des données corrompues et de masquer des exploitations actives.\"}"
+    },
+    "version": 16
+  },
+  "graphHash": "99f3e700f45d9769",
+  "graphId": "spec_08_debate",
+  "initialState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "debate_done": false,
+      "prompt": "Faut-il privilégier l'échec fermé ou la tolérance aux erreurs partielles ?",
+      "round": 0,
+      "round_transcript": ""
+    },
+    "version": 5
+  },
+  "mode": "gemini",
+  "prompt": "Faut-il privilégier l'échec fermé ou la tolérance aux erreurs partielles ?",
+  "runId": "cli-run",
+  "schemaVersion": "1.0",
+  "status": "ok",
+  "usage": {
+    "inputTokens": 1386,
+    "outputTokens": 329,
+    "requestCount": 5,
+    "spentEur": 0.005404
+  }
+}

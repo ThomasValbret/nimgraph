@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "id": "spec_06_supervisor",
+  "name": "SPEC 10.6 — Supervisor Delegation Motif",
+  "motif": "supervisor",
+  "maxSteps": 24,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "supervisor_plan",
+      "category": "ncLlm",
+      "roleId": "moderator",
+      "interlocutorId": "moderator",
+      "promptTemplate": "Décompose en 2 sous-tâches (architecture et dev) : {{prompt}}",
+      "outputSlot": "plan",
+      "meta": {}
+    },
+    {
+      "id": "worker_arch",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Traite la partie architecture de ce plan : {{slot:plan}}",
+      "outputSlot": "arch_report",
+      "meta": {}
+    },
+    {
+      "id": "worker_dev",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Traite la partie implémentation de ce plan : {{slot:plan}}",
+      "outputSlot": "dev_report",
+      "meta": {}
+    },
+    {
+      "id": "barrier",
+      "category": "ncMerge",
+      "reads": ["arch_report", "dev_report"],
+      "writes": ["worker_reports"],
+      "outputSlot": "worker_reports",
+      "mergeMode": "object",
+      "meta": {}
+    },
+    {
+      "id": "supervisor_synth",
+      "category": "ncLlm",
+      "roleId": "moderator",
+      "interlocutorId": "moderator",
+      "promptTemplate": "Décision finale à partir des rapports : {{slot:worker_reports}}",
+      "outputSlot": "final_decision",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "supervisor_plan", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "supervisor_plan", "to": "worker_arch", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "supervisor_plan", "to": "worker_dev", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "worker_arch", "to": "barrier", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "worker_dev", "to": "barrier", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e6", "from": "barrier", "to": "supervisor_synth", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e7", "from": "supervisor_synth", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

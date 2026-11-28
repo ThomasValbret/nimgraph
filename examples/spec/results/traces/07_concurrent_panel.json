@@ -1,0 +1,145 @@
+{
+  "deltas": [
+    {
+      "nodeId": "panel_arch",
+      "slot": "panel_arch",
+      "step": 1,
+      "value": "L'utilisation de SQLite est un choix robuste pour l'atomicité et la persistance, à condition d'imposer un ordre strict (`ORDER BY`) sur les CTE récursives pour garantir le déterminisme des parcours. En Nim, coupler ce stockage à des types de données immuables permet d'obtenir un moteur de graphe prédictible, sans surcoût mémoire ni concurrence imprévue."
+    },
+    {
+      "nodeId": "panel_rev",
+      "slot": "panel_rev",
+      "step": 1,
+      "value": "SQLite assure une excellente intégrité transactionnelle, mais le déterminisme strict impose un ordonnancement explicite sans faille et une isolation rigoureuse de la concurrence. Les risques majeurs résident dans le verrou d'écriture unique et l'effondrement des performances lors de traversées récursives profondes."
+    },
+    {
+      "nodeId": "panel_sql",
+      "slot": "panel_sql",
+      "step": 1,
+      "value": "Pour garantir le déterminisme et l'intégrité, modélisez les arêtes avec des clés primaires composites, activez les clés étrangères (`PRAGMA foreign_keys = ON`) et indexez les deux sens de navigation. Les requêtes récursives (CTE) doivent impérativement inclure des clauses `ORDER BY` explicites pour éviter tout ordre de parcours non reproductible."
+    },
+    {
+      "nodeId": "panel_merge",
+      "slot": "panel_merged",
+      "step": 2,
+      "value": "{\"panel_arch\":\"L'utilisation de SQLite est un choix robuste pour l'atomicité et la persistance, à condition d'imposer un ordre strict (`ORDER BY`) sur les CTE récursives pour garantir le déterminisme des parcours. En Nim, coupler ce stockage à des types de données immuables permet d'obtenir un moteur de graphe prédictible, sans surcoût mémoire ni concurrence imprévue.\",\"panel_rev\":\"SQLite assure une excellente intégrité transactionnelle, mais le déterminisme strict impose un ordonnancement explicite sans faille et une isolation rigoureuse de la concurrence. Les risques majeurs résident dans le verrou d'écriture unique et l'effondrement des performances lors de traversées récursives profondes.\",\"panel_sql\":\"Pour garantir le déterminisme et l'intégrité, modélisez les arêtes avec des clés primaires composites, activez les clés étrangères (`PRAGMA foreign_keys = ON`) et indexez les deux sens de navigation. Les requêtes récursives (CTE) doivent impérativement inclure des clauses `ORDER BY` explicites pour éviter tout ordre de parcours non reproductible.\"}"
+    },
+    {
+      "nodeId": "panel_synth",
+      "slot": "consensus",
+      "step": 3,
+      "value": "Le panel valide la robustesse du couple SQLite-Nim, à condition d'imposer un tri strict via `ORDER BY` et une indexation bidirectionnelle pour garantir le déterminisme des parcours. La vigilance reste toutefois de mise face aux verrous d'écriture uniques et à la latence sur les traversées récursives profondes."
+    }
+  ],
+  "error": null,
+  "events": [
+    {
+      "interlocutorId": "architect",
+      "kind": "utterance",
+      "meta": {
+        "color": "cyan",
+        "estimatedCostEur": 0.001128,
+        "finishReason": "STOP",
+        "inputTokens": 228,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 84,
+        "roleId": "architect",
+        "roleName": "System Architect",
+        "totalTokens": 671
+      },
+      "nodeId": "panel_arch",
+      "seq": 16,
+      "text": "L'utilisation de SQLite est un choix robuste pour l'atomicité et la persistance, à condition d'imposer un ordre strict (`ORDER BY`) sur les CTE récursives pour garantir le déterminisme des parcours. En Nim, coupler ce stockage à des types de données immuables permet d'obtenir un moteur de graphe prédictible, sans surcoût mémoire ni concurrence imprévue.",
+      "timestampMs": 16
+    },
+    {
+      "interlocutorId": "reviewer",
+      "kind": "utterance",
+      "meta": {
+        "color": "yellow",
+        "estimatedCostEur": 0.0009,
+        "finishReason": "STOP",
+        "inputTokens": 194,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 64,
+        "roleId": "reviewer",
+        "roleName": "Quality Reviewer",
+        "totalTokens": 721
+      },
+      "nodeId": "panel_rev",
+      "seq": 21,
+      "text": "SQLite assure une excellente intégrité transactionnelle, mais le déterminisme strict impose un ordonnancement explicite sans faille et une isolation rigoureuse de la concurrence. Les risques majeurs résident dans le verrou d'écriture unique et l'effondrement des performances lors de traversées récursives profondes.",
+      "timestampMs": 21
+    },
+    {
+      "interlocutorId": "sql_auditor",
+      "kind": "utterance",
+      "meta": {
+        "color": "blue",
+        "estimatedCostEur": 0.001202,
+        "finishReason": "STOP",
+        "inputTokens": 273,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 82,
+        "roleId": "sql_auditor",
+        "roleName": "SQL Integrity Auditor",
+        "totalTokens": 643
+      },
+      "nodeId": "panel_sql",
+      "seq": 26,
+      "text": "Pour garantir le déterminisme et l'intégrité, modélisez les arêtes avec des clés primaires composites, activez les clés étrangères (`PRAGMA foreign_keys = ON`) et indexez les deux sens de navigation. Les requêtes récursives (CTE) doivent impérativement inclure des clauses `ORDER BY` explicites pour éviter tout ordre de parcours non reproductible.",
+      "timestampMs": 26
+    },
+    {
+      "interlocutorId": "moderator",
+      "kind": "utterance",
+      "meta": {
+        "color": "red",
+        "estimatedCostEur": 0.00112,
+        "finishReason": "STOP",
+        "inputTokens": 284,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 69,
+        "roleId": "moderator",
+        "roleName": "Panel Moderator",
+        "totalTokens": 955
+      },
+      "nodeId": "panel_synth",
+      "seq": 48,
+      "text": "Le panel valide la robustesse du couple SQLite-Nim, à condition d'imposer un tri strict via `ORDER BY` et une indexation bidirectionnelle pour garantir le déterminisme des parcours. La vigilance reste toutefois de mise face aux verrous d'écriture uniques et à la latence sur les traversées récursives profondes.",
+      "timestampMs": 48
+    }
+  ],
+  "finalState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "consensus": "Le panel valide la robustesse du couple SQLite-Nim, à condition d'imposer un tri strict via `ORDER BY` et une indexation bidirectionnelle pour garantir le déterminisme des parcours. La vigilance reste toutefois de mise face aux verrous d'écriture uniques et à la latence sur les traversées récursives profondes.",
+      "panel_arch": "L'utilisation de SQLite est un choix robuste pour l'atomicité et la persistance, à condition d'imposer un ordre strict (`ORDER BY`) sur les CTE récursives pour garantir le déterminisme des parcours. En Nim, coupler ce stockage à des types de données immuables permet d'obtenir un moteur de graphe prédictible, sans surcoût mémoire ni concurrence imprévue.",
+      "panel_merged": "{\"panel_arch\":\"L'utilisation de SQLite est un choix robuste pour l'atomicité et la persistance, à condition d'imposer un ordre strict (`ORDER BY`) sur les CTE récursives pour garantir le déterminisme des parcours. En Nim, coupler ce stockage à des types de données immuables permet d'obtenir un moteur de graphe prédictible, sans surcoût mémoire ni concurrence imprévue.\",\"panel_rev\":\"SQLite assure une excellente intégrité transactionnelle, mais le déterminisme strict impose un ordonnancement explicite sans faille et une isolation rigoureuse de la concurrence. Les risques majeurs résident dans le verrou d'écriture unique et l'effondrement des performances lors de traversées récursives profondes.\",\"panel_sql\":\"Pour garantir le déterminisme et l'intégrité, modélisez les arêtes avec des clés primaires composites, activez les clés étrangères (`PRAGMA foreign_keys = ON`) et indexez les deux sens de navigation. Les requêtes récursives (CTE) doivent impérativement inclure des clauses `ORDER BY` explicites pour éviter tout ordre de parcours non reproductible.\"}",
+      "panel_rev": "SQLite assure une excellente intégrité transactionnelle, mais le déterminisme strict impose un ordonnancement explicite sans faille et une isolation rigoureuse de la concurrence. Les risques majeurs résident dans le verrou d'écriture unique et l'effondrement des performances lors de traversées récursives profondes.",
+      "panel_sql": "Pour garantir le déterminisme et l'intégrité, modélisez les arêtes avec des clés primaires composites, activez les clés étrangères (`PRAGMA foreign_keys = ON`) et indexez les deux sens de navigation. Les requêtes récursives (CTE) doivent impérativement inclure des clauses `ORDER BY` explicites pour éviter tout ordre de parcours non reproductible.",
+      "prompt": "Évaluer l'architecture d'un moteur de graphe déterministe avec SQLite"
+    },
+    "version": 7
+  },
+  "graphHash": "79b20681a1c7c15b",
+  "graphId": "spec_07_concurrent_panel",
+  "initialState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "prompt": "Évaluer l'architecture d'un moteur de graphe déterministe avec SQLite"
+    },
+    "version": 2
+  },
+  "mode": "gemini",
+  "prompt": "Évaluer l'architecture d'un moteur de graphe déterministe avec SQLite",
+  "runId": "cli-run",
+  "schemaVersion": "1.0",
+  "status": "ok",
+  "usage": {
+    "inputTokens": 979,
+    "outputTokens": 299,
+    "requestCount": 4,
+    "spentEur": 0.00435
+  }
+}

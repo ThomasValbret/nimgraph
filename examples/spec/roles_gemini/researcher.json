@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "id": "researcher",
+  "name": "Spec Researcher",
+  "interlocutorId": "researcher",
+  "color": "magenta",
+  "systemPrompt": "Tu es un chercheur technique concis spécialisé en spécifications. Réponds en français en 2 phrases courtes maximum (sans markdown lourd).",
+  "model": "gemini-3.8-flash",
+  "allowedTools": ["web_search", "web_fetch", "doc_search", "doc_extract"],
+  "temperature": 0.2,
+  "maxTokens": 1024,
+  "meta": {
+    "role": "research"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "deltas": [
+    {
+      "nodeId": "branch_alpha",
+      "slot": "chosen",
+      "step": 2,
+      "value": "Optez pour SQLite si vos traces exigent des requêtes indexées, une forte concurrence en écriture ou des garanties transactionnelles. Préférez du JSON (idéalement JSON Lines) pour une journalisation séquentielle légère, lisible directement et sans dépendance externe."
+    }
+  ],
+  "error": null,
+  "events": [
+    {
+      "interlocutorId": "architect",
+      "kind": "utterance",
+      "meta": {
+        "color": "cyan",
+        "estimatedCostEur": 0.000918,
+        "finishReason": "STOP",
+        "inputTokens": 227,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 58,
+        "roleId": "architect",
+        "roleName": "System Architect",
+        "totalTokens": 528
+      },
+      "nodeId": "branch_alpha",
+      "seq": 15,
+      "text": "Optez pour SQLite si vos traces exigent des requêtes indexées, une forte concurrence en écriture ou des garanties transactionnelles. Préférez du JSON (idéalement JSON Lines) pour une journalisation séquentielle légère, lisible directement et sans dépendance externe.",
+      "timestampMs": 15
+    }
+  ],
+  "finalState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "chosen": "Optez pour SQLite si vos traces exigent des requêtes indexées, une forte concurrence en écriture ou des garanties transactionnelles. Préférez du JSON (idéalement JSON Lines) pour une journalisation séquentielle légère, lisible directement et sans dépendance externe.",
+      "prompt": "Choisir entre SQLite et JSON pour persister des traces",
+      "route_choice": "alpha"
+    },
+    "version": 4
+  },
+  "graphHash": "b9ca2f13ccdd2607",
+  "graphId": "spec_02_router",
+  "initialState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "prompt": "Choisir entre SQLite et JSON pour persister des traces",
+      "route_choice": "alpha"
+    },
+    "version": 3
+  },
+  "mode": "gemini",
+  "prompt": "Choisir entre SQLite et JSON pour persister des traces",
+  "runId": "cli-run",
+  "schemaVersion": "1.0",
+  "status": "ok",
+  "usage": {
+    "inputTokens": 227,
+    "outputTokens": 58,
+    "requestCount": 1,
+    "spentEur": 0.000918
+  }
+}

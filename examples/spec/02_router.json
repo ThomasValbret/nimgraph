@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0",
+  "id": "spec_02_router",
+  "name": "SPEC 10.2 — Conditional Router Motif",
+  "motif": "router",
+  "maxSteps": 16,
+  "slots": {
+    "route_choice": "alpha"
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "route_decider",
+      "category": "ncRouter",
+      "reads": ["route_choice"],
+      "routes": [
+        { "whenSlot": "route_choice", "equals": "alpha", "target": "branch_alpha" },
+        { "whenSlot": "route_choice", "equals": "beta", "target": "branch_beta" }
+      ],
+      "meta": {}
+    },
+    {
+      "id": "branch_alpha",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Branche architecture (alpha) — réponds sur : {{prompt}}",
+      "outputSlot": "chosen",
+      "meta": {}
+    },
+    {
+      "id": "branch_beta",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Branche implémentation (beta) — réponds sur : {{prompt}}",
+      "outputSlot": "chosen",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "route_decider", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "route_decider", "to": "branch_alpha", "kind": "mkControl", "semantics": "csDirect", "slotId": "route_choice", "meta": {} },
+    { "id": "e3", "from": "route_decider", "to": "branch_beta", "kind": "mkControl", "semantics": "csDirect", "slotId": "route_choice", "meta": {} },
+    { "id": "e4", "from": "branch_alpha", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e5", "from": "branch_beta", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

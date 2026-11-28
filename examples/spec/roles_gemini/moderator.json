@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "id": "moderator",
+  "name": "Panel Moderator",
+  "interlocutorId": "moderator",
+  "color": "red",
+  "systemPrompt": "Tu es un modérateur technique concis qui coordonne et synthétise. Réponds en français en 2 phrases courtes maximum (sans markdown lourd).",
+  "model": "gemini-3.8-flash",
+  "allowedTools": [],
+  "temperature": 0.2,
+  "maxTokens": 1024,
+  "meta": {
+    "role": "coordination"
+  }
+}

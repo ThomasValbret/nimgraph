@@ -1,0 +1,119 @@
+{
+  "deltas": [
+    {
+      "nodeId": "worker_a",
+      "slot": "branch_a",
+      "step": 1,
+      "value": "Compartimentez chaque agent dans un processus sandboxé accédant aux secrets via un broker IPC local dédié aux jetons éphémères, sans jamais injecter de clés brutes dans les contextes LLM. Interceptez et assainissez systématiquement tous les flux d'E/S et de journalisation au niveau du runtime Nim via des filtres d'anonymisation stricts."
+    },
+    {
+      "nodeId": "worker_b",
+      "slot": "branch_b",
+      "step": 1,
+      "value": "Encapsule les secrets dans des types distincts nettoyés en mémoire via `zeroMem` et expurge systématiquement l'environnement des sous-processus d'agents lancés avec `osproc`. Intercale ensuite un middleware de streaming qui masque les motifs sensibles avant toute écriture sur la sortie standard ou les canaux IPC."
+    },
+    {
+      "nodeId": "worker_c",
+      "slot": "branch_c",
+      "step": 1,
+      "value": "Le risque majeur réside dans la propagation et la divulgation de secrets via les échanges inter-agents, les invites système ou les journaux CLI. Les tests doivent donc inclure du fuzzing d'injection contextuelle et des assertions strictes de masquage sur stdout, stderr et les traces d'exécution."
+    },
+    {
+      "nodeId": "barrier_merge",
+      "slot": "merged_branches",
+      "step": 2,
+      "value": "{\"branch_a\":\"Compartimentez chaque agent dans un processus sandboxé accédant aux secrets via un broker IPC local dédié aux jetons éphémères, sans jamais injecter de clés brutes dans les contextes LLM. Interceptez et assainissez systématiquement tous les flux d'E/S et de journalisation au niveau du runtime Nim via des filtres d'anonymisation stricts.\",\"branch_b\":\"Encapsule les secrets dans des types distincts nettoyés en mémoire via `zeroMem` et expurge systématiquement l'environnement des sous-processus d'agents lancés avec `osproc`. Intercale ensuite un middleware de streaming qui masque les motifs sensibles avant toute écriture sur la sortie standard ou les canaux IPC.\",\"branch_c\":\"Le risque majeur réside dans la propagation et la divulgation de secrets via les échanges inter-agents, les invites système ou les journaux CLI. Les tests doivent donc inclure du fuzzing d'injection contextuelle et des assertions strictes de masquage sur stdout, stderr et les traces d'exécution.\"}"
+    }
+  ],
+  "error": null,
+  "events": [
+    {
+      "interlocutorId": "architect",
+      "kind": "utterance",
+      "meta": {
+        "color": "cyan",
+        "estimatedCostEur": 0.0011,
+        "finishReason": "STOP",
+        "inputTokens": 222,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 82,
+        "roleId": "architect",
+        "roleName": "System Architect",
+        "totalTokens": 485
+      },
+      "nodeId": "worker_a",
+      "seq": 16,
+      "text": "Compartimentez chaque agent dans un processus sandboxé accédant aux secrets via un broker IPC local dédié aux jetons éphémères, sans jamais injecter de clés brutes dans les contextes LLM. Interceptez et assainissez systématiquement tous les flux d'E/S et de journalisation au niveau du runtime Nim via des filtres d'anonymisation stricts.",
+      "timestampMs": 16
+    },
+    {
+      "interlocutorId": "developer",
+      "kind": "utterance",
+      "meta": {
+        "color": "green",
+        "estimatedCostEur": 0.001558,
+        "finishReason": "STOP",
+        "inputTokens": 511,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 67,
+        "roleId": "developer",
+        "roleName": "Lead Developer",
+        "totalTokens": 875
+      },
+      "nodeId": "worker_b",
+      "seq": 21,
+      "text": "Encapsule les secrets dans des types distincts nettoyés en mémoire via `zeroMem` et expurge systématiquement l'environnement des sous-processus d'agents lancés avec `osproc`. Intercale ensuite un middleware de streaming qui masque les motifs sensibles avant toute écriture sur la sortie standard ou les canaux IPC.",
+      "timestampMs": 21
+    },
+    {
+      "interlocutorId": "reviewer",
+      "kind": "utterance",
+      "meta": {
+        "color": "yellow",
+        "estimatedCostEur": 0.000886,
+        "finishReason": "STOP",
+        "inputTokens": 187,
+        "model": "gemini-3.8-flash",
+        "outputTokens": 64,
+        "roleId": "reviewer",
+        "roleName": "Quality Reviewer",
+        "totalTokens": 678
+      },
+      "nodeId": "worker_c",
+      "seq": 26,
+      "text": "Le risque majeur réside dans la propagation et la divulgation de secrets via les échanges inter-agents, les invites système ou les journaux CLI. Les tests doivent donc inclure du fuzzing d'injection contextuelle et des assertions strictes de masquage sur stdout, stderr et les traces d'exécution.",
+      "timestampMs": 26
+    }
+  ],
+  "finalState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "branch_a": "Compartimentez chaque agent dans un processus sandboxé accédant aux secrets via un broker IPC local dédié aux jetons éphémères, sans jamais injecter de clés brutes dans les contextes LLM. Interceptez et assainissez systématiquement tous les flux d'E/S et de journalisation au niveau du runtime Nim via des filtres d'anonymisation stricts.",
+      "branch_b": "Encapsule les secrets dans des types distincts nettoyés en mémoire via `zeroMem` et expurge systématiquement l'environnement des sous-processus d'agents lancés avec `osproc`. Intercale ensuite un middleware de streaming qui masque les motifs sensibles avant toute écriture sur la sortie standard ou les canaux IPC.",
+      "branch_c": "Le risque majeur réside dans la propagation et la divulgation de secrets via les échanges inter-agents, les invites système ou les journaux CLI. Les tests doivent donc inclure du fuzzing d'injection contextuelle et des assertions strictes de masquage sur stdout, stderr et les traces d'exécution.",
+      "merged_branches": "{\"branch_a\":\"Compartimentez chaque agent dans un processus sandboxé accédant aux secrets via un broker IPC local dédié aux jetons éphémères, sans jamais injecter de clés brutes dans les contextes LLM. Interceptez et assainissez systématiquement tous les flux d'E/S et de journalisation au niveau du runtime Nim via des filtres d'anonymisation stricts.\",\"branch_b\":\"Encapsule les secrets dans des types distincts nettoyés en mémoire via `zeroMem` et expurge systématiquement l'environnement des sous-processus d'agents lancés avec `osproc`. Intercale ensuite un middleware de streaming qui masque les motifs sensibles avant toute écriture sur la sortie standard ou les canaux IPC.\",\"branch_c\":\"Le risque majeur réside dans la propagation et la divulgation de secrets via les échanges inter-agents, les invites système ou les journaux CLI. Les tests doivent donc inclure du fuzzing d'injection contextuelle et des assertions strictes de masquage sur stdout, stderr et les traces d'exécution.\"}",
+      "prompt": "Durcir une CLI multi-agents face aux fuites de secrets"
+    },
+    "version": 6
+  },
+  "graphHash": "8e28702e8d044709",
+  "graphId": "spec_03_fan_out_fan_in",
+  "initialState": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "prompt": "Durcir une CLI multi-agents face aux fuites de secrets"
+    },
+    "version": 2
+  },
+  "mode": "gemini",
+  "prompt": "Durcir une CLI multi-agents face aux fuites de secrets",
+  "runId": "cli-run",
+  "schemaVersion": "1.0",
+  "status": "ok",
+  "usage": {
+    "inputTokens": 920,
+    "outputTokens": 213,
+    "requestCount": 3,
+    "spentEur": 0.003544
+  }
+}
