@@ -7,6 +7,9 @@ suite "CLI ControlSpec (T1, P1-P5, C11.4)":
   test "T1/D7/I1: static audit of src/cli/*.nim for zero inheritance, zero std/threadpool, and valid doc-comments":
     const files = [
       ("src/cli/control.nim", staticRead("../src/cli/control.nim")),
+      ("src/cli/control_types.nim", staticRead("../src/cli/control_types.nim")),
+      ("src/cli/control_spec.nim", staticRead("../src/cli/control_spec.nim")),
+      ("src/cli/control_parse.nim", staticRead("../src/cli/control_parse.nim")),
       ("src/cli/renderer.nim", staticRead("../src/cli/renderer.nim")),
       ("src/cli/runner.nim", staticRead("../src/cli/runner.nim")),
       ("src/cli/cli.nim", staticRead("../src/cli/cli.nim")),
