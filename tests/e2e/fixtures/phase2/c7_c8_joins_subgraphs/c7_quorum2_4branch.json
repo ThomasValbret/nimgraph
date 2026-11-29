@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c7_quorum2_4branch",
+  "name": "C7 quorum(2) 4-branch merge",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "slots": {
+    "out_1": null,
+    "out_2": null,
+    "out_3": null,
+    "out_4": null,
+    "merged_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "b1",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Quorum branch 1: {{prompt}}",
+      "outputSlot": "out_1",
+      "writes": ["out_1"],
+      "meta": {}
+    },
+    {
+      "id": "b2",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Quorum branch 2: {{prompt}}",
+      "outputSlot": "out_2",
+      "writes": ["out_2"],
+      "meta": {}
+    },
+    {
+      "id": "b3_fail",
+      "category": "ncTool",
+      "toolName": "dev_file_read",
+      "toolArgs": { "path": "missing_branch3.txt" },
+      "outputSlot": "out_3",
+      "meta": {}
+    },
+    { "id": "b4_a", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "out_4", "meta": {} },
+    { "id": "b4_b", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "out_4", "meta": {} },
+    {
+      "id": "b4_c",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Slow branch 4: {{prompt}}",
+      "outputSlot": "out_4",
+      "writes": ["out_4"],
+      "meta": {}
+    },
+    {
+      "id": "merge_node",
+      "category": "ncMerge",
+      "writes": ["merged_out"],
+      "config": {
+        "joinPolicy": "quorum",
+        "quorum": 2,
+        "mergeMode": "object",
+        "outputSlot": "merged_out"
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e_s_1", "from": "start", "to": "b1", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_2", "from": "start", "to": "b2", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_3", "from": "start", "to": "b3_fail", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_4", "from": "start", "to": "b4_a", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_4ab", "from": "b4_a", "to": "b4_b", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_4bc", "from": "b4_b", "to": "b4_c", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_1_m", "from": "b1", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_2_m", "from": "b2", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_3_err", "from": "b3_fail", "to": "merge_node", "kind": "mkError", "semantics": "csDirect", "meta": {} },
+    { "id": "e_4_m", "from": "b4_c", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_m_e", "from": "merge_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

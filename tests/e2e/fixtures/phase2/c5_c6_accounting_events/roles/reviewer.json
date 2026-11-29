@@ -1,0 +1,25 @@
+{
+  "allowedTools": ["doc_extract"],
+  "color": "yellow",
+  "id": "reviewer",
+  "interlocutorId": "reviewer",
+  "maxTokens": 128,
+  "meta": {
+    "role": "review"
+  },
+  "model": "mock-model",
+  "name": "Strict Reviewer",
+  "outputContract": {
+    "type": "object",
+    "required": {
+      "content": { "type": "string" },
+      "finishReason": { "type": "string" },
+      "model": { "type": "string" },
+      "roleId": { "type": "string" },
+      "slot": { "type": "string" },
+      "toolCalls": { "type": "array" }
+    }
+  },
+  "schemaVersion": "1.1",
+  "systemPrompt": "You are a deterministic Phase 2 reviewer role."
+}

@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Outils d'indexation, recherche, extraction et vérification documentaire (SPEC 8.3, R12, R21).
 import std/[algorithm, json, os, sets, strutils]
 import ./types

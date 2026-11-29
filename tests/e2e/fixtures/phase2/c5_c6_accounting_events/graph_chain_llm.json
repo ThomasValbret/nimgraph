@@ -1,0 +1,38 @@
+{
+  "edges": [
+    { "from": "start", "id": "e1", "kind": "control", "meta": {}, "semantics": "direct", "to": "llm_a" },
+    { "from": "llm_a", "id": "e2", "kind": "data", "meta": {}, "semantics": "direct", "to": "llm_b" },
+    { "from": "llm_b", "id": "e3", "kind": "data", "meta": {}, "semantics": "direct", "to": "end" }
+  ],
+  "id": "c5_chain_llm",
+  "maxSteps": 16,
+  "meta": {},
+  "motif": "sequential",
+  "name": "Phase 2 C5 Two-Step LLM Chain",
+  "nodes": [
+    { "category": "start", "id": "start", "meta": {} },
+    {
+      "category": "llm",
+      "id": "llm_a",
+      "interlocutorId": "architect",
+      "meta": {},
+      "outputSlot": "step_a",
+      "promptTemplate": "Step A: {{prompt}}",
+      "roleId": "architect"
+    },
+    {
+      "category": "llm",
+      "id": "llm_b",
+      "interlocutorId": "developer",
+      "meta": {},
+      "outputSlot": "step_b",
+      "promptTemplate": "Step B on {{slot:step_a}}",
+      "roleId": "developer"
+    },
+    { "category": "end", "id": "end", "meta": {} }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "prompt": "Chain accounting"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "edges": [
+    { "from": "start", "id": "e1", "kind": "control", "meta": {}, "semantics": "direct", "to": "arch_llm" },
+    { "from": "arch_llm", "id": "e2", "kind": "data", "meta": {}, "semantics": "direct", "to": "end" }
+  ],
+  "id": "c5_seq_llm",
+  "maxSteps": 16,
+  "meta": {},
+  "motif": "sequential",
+  "name": "Phase 2 C5 Sequential LLM Graph",
+  "nodes": [
+    { "category": "start", "id": "start", "meta": {} },
+    {
+      "category": "llm",
+      "id": "arch_llm",
+      "interlocutorId": "architect",
+      "meta": {},
+      "outputSlot": "analysis",
+      "promptTemplate": "Analyze prompt: {{prompt}}",
+      "roleId": "architect"
+    },
+    { "category": "end", "id": "end", "meta": {} }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "prompt": "Accounting check"
+  }
+}

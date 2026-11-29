@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c12_adapter_fault",
+  "name": "C12 Adapter Internal Error and Timeout Graph",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "step_a",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Trigger simulated adapter timeout: {{prompt}}",
+      "outputSlot": "slot_a",
+      "meta": {
+        "adapter": "nimagentLlmClient",
+        "simulateAdapterFault": "timeout_after_send"
+      }
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "step_a", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "step_a", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_err", "from": "step_a", "to": "end", "kind": "mkError", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": { "clause": "C12.5" }
+}

@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Suite de tests hors-ligne des rôles JSON et fabriques de nœuds (T1, T2, T4, T5, T8, T11, I2, I5, I7, I8, R2, R9, R12, R21, R28, R29, R31, R32, SPEC 5.4, SPEC 9).
 import std/[unittest, json, options, os, strutils]
 import core/[ids, types, graph, runtime]
@@ -116,7 +117,7 @@ suite "Roles & Factories (T1, T2, T4, T5, T8, T11)":
     for r in catRes.catalog.roles:
       gotIds.add(r.id)
       colors.add(r.color)
-      check(r.schemaVersion == CurrentSchemaVersion)
+      check(r.schemaVersion == "1.0")
       check(r.model == "mock-model")
       check(r.temperature == UnsetTemperatureSentinel)
     check(gotIds == expectedIds)
@@ -157,6 +158,18 @@ suite "Roles & Factories (T1, T2, T4, T5, T8, T11)":
     let badVer = parseRoleSpecJson("""{"schemaVersion": "9.9", "id": "x", "systemPrompt": "y"}""")
     check(not badVer.ok)
     check(badVer.error.get().kind == ekVersion)
+    let v11MissingOc = parseRoleSpecJson("""{"schemaVersion": "1.1", "id": "r11", "systemPrompt": "Be strict."}""")
+    check(not v11MissingOc.ok)
+    check(v11MissingOc.error.get().code == "errMissingOutputContract")
+    let v11ValidOc = parseRoleSpecJson("""{
+      "schemaVersion": "1.1",
+      "id": "r11_ok",
+      "systemPrompt": "Be strict.",
+      "outputContract": {"type": "object", "required": {"content": {"type": "string"}}}
+    }""")
+    check(v11ValidOc.ok)
+    check(v11ValidOc.role.schemaVersion == "1.1")
+    check(v11ValidOc.role.outputContract.isSome)
     check(not parseRoleSpecJson("""{"schemaVersion": "1.0", "id": "", "systemPrompt": "y"}""").ok)
     check(not parseRoleSpecJson("""{"schemaVersion": "1.0", "id": "x", "systemPrompt": "y", "temperature": 3.5}""").ok)
     check(not parseRoleSpecJson("""{"schemaVersion": "1.0", "id": "x", "systemPrompt": "y", "maxTokens": 0}""").ok)

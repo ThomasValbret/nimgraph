@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0",
+  "entries": [
+    {
+      "requestKey": "motif-step-1",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Deterministic contracted motif step 1.",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {"inputTokens": 12, "outputTokens": 8, "totalTokens": 20, "estimatedCostEur": 0.0001},
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "motif-step-2",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Deterministic contracted motif step 2.",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {"inputTokens": 12, "outputTokens": 8, "totalTokens": 20, "estimatedCostEur": 0.0001},
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "motif-step-3",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Deterministic contracted motif step 3.",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {"inputTokens": 12, "outputTokens": 8, "totalTokens": 20, "estimatedCostEur": 0.0001},
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "motif-step-4",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Deterministic contracted motif step 4.",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {"inputTokens": 12, "outputTokens": 8, "totalTokens": 20, "estimatedCostEur": 0.0001},
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "motif-step-5",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Deterministic contracted motif step 5.",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {"inputTokens": 12, "outputTokens": 8, "totalTokens": 20, "estimatedCostEur": 0.0001},
+        "rawMeta": null
+      }
+    }
+  ]
+}

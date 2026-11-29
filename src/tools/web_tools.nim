@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Outils web hors-ligne par défaut avec garde SSRF multicouche en mode live (SPEC 8.3, R21, R29).
 import std/[algorithm, httpclient, json, nativesockets, net, options, os, parseutils, streams, strutils, unicode, uri]
 import ./types
@@ -19,78 +20,97 @@ proc isDecDigit(c: char): bool =
 
 proc parseInetAtonPart(part: string): tuple[ok: bool, val: uint64] =
   if part.len == 0:
-    return (false, 0'u64)
+    result = (false, 0'u64)
+    return
   if part.len >= 2 and part[0] == '0' and part[1] in {'x', 'X'}:
     if part.len == 2:
-      return (false, 0'u64)
+      result = (false, 0'u64)
+      return
     var v = 0'u64
     for i in 2 ..< part.len:
       let ch = part[i]
       if not isHexDigit(ch):
-        return (false, 0'u64)
+        result = (false, 0'u64)
+        return
       let digit =
         if ch in {'0'..'9'}: uint64(ord(ch) - ord('0'))
         elif ch in {'a'..'f'}: uint64(ord(ch) - ord('a') + 10)
         else: uint64(ord(ch) - ord('A') + 10)
       if v > (0xFFFFFFFF'u64 - digit) div 16'u64:
-        return (false, 0'u64)
+        result = (false, 0'u64)
+        return
       v = v * 16'u64 + digit
-    return (true, v)
+    result = (true, v)
+    return
   if part.len > 1 and part[0] == '0':
     var v = 0'u64
     for i in 1 ..< part.len:
       let ch = part[i]
       if not isOctalDigit(ch):
-        return (false, 0'u64)
+        result = (false, 0'u64)
+        return
       let digit = uint64(ord(ch) - ord('0'))
       if v > (0xFFFFFFFF'u64 - digit) div 8'u64:
-        return (false, 0'u64)
+        result = (false, 0'u64)
+        return
       v = v * 8'u64 + digit
-    return (true, v)
+    result = (true, v)
+    return
   for c in part:
     if not isDecDigit(c):
-      return (false, 0'u64)
+      result = (false, 0'u64)
+      return
   var v: uint64 = 0
   try:
     if parseBiggestUInt(part, v) != part.len:
-      return (false, 0'u64)
+      result = (false, 0'u64)
+      return
   except ValueError:
-    return (false, 0'u64)
+    result = (false, 0'u64)
+    return
   if v > 0xFFFFFFFF'u64:
-    return (false, 0'u64)
+    result = (false, 0'u64)
+    return
   result = (true, v)
 
 proc tryParseInetAtonIpv4*(host: string): Option[uint32] =
   ## Décode les formes IPv4 décimales, hexadécimales, octales et abrégées (1 à 4 segments).
   if host.len == 0 or host[0] == '.' or host[^1] == '.':
-    return none(uint32)
+    result = none(uint32)
+    return
   let parts = host.split('.')
   if parts.len < 1 or parts.len > 4:
-    return none(uint32)
+    result = none(uint32)
+    return
   var nums: seq[uint64] = @[]
   for p in parts:
     let parsed = parseInetAtonPart(p)
     if not parsed.ok:
-      return none(uint32)
+      result = none(uint32)
+      return
     nums.add(parsed.val)
 
   case parts.len
   of 1:
     if nums[0] > 0xFFFFFFFF'u64:
-      return none(uint32)
+      result = none(uint32)
+      return
     result = some(uint32(nums[0]))
   of 2:
     if nums[0] > 0xFF'u64 or nums[1] > 0xFFFFFF'u64:
-      return none(uint32)
+      result = none(uint32)
+      return
     result = some(uint32((nums[0] shl 24) or nums[1]))
   of 3:
     if nums[0] > 0xFF'u64 or nums[1] > 0xFF'u64 or nums[2] > 0xFFFF'u64:
-      return none(uint32)
+      result = none(uint32)
+      return
     result = some(uint32((nums[0] shl 24) or (nums[1] shl 16) or nums[2]))
   of 4:
     for n in nums:
       if n > 0xFF'u64:
-        return none(uint32)
+        result = none(uint32)
+        return
     result = some(uint32((nums[0] shl 24) or (nums[1] shl 16) or (nums[2] shl 8) or nums[3]))
   else:
     result = none(uint32)
@@ -102,31 +122,42 @@ proc isBlockedIpv4*(ip: uint32): bool =
   ## Indique si une adresse IPv4 appartient aux plages privées, loopback, link-local, CGNAT ou réservées.
   let firstOctet = ip shr 24
   if firstOctet == 0'u32:
-    return true # 0.0.0.0/8
+    result = true # 0.0.0.0/8
+    return
   if firstOctet == 10'u32:
-    return true # 10.0.0.0/8
+    result = true # 10.0.0.0/8
+    return
   if (ip and 0xFFC00000'u32) == 0x64400000'u32:
-    return true # 100.64.0.0/10 (CGNAT)
+    result = true # 100.64.0.0/10 (CGNAT)
+    return
   if firstOctet == 127'u32:
-    return true # 127.0.0.0/8
+    result = true # 127.0.0.0/8
+    return
   if (ip shr 16) == 0xA9FE'u32:
-    return true # 169.254.0.0/16 (link-local / metadata)
+    result = true # 169.254.0.0/16 (link-local / metadata)
+    return
   if (ip and 0xFFF00000'u32) == 0xAC100000'u32:
-    return true # 172.16.0.0/12
+    result = true # 172.16.0.0/12
+    return
   if (ip shr 8) == 0xC00000'u32:
-    return true # 192.0.0.0/24
+    result = true # 192.0.0.0/24
+    return
   if (ip shr 16) == 0xC0A8'u32:
-    return true # 192.168.0.0/16
+    result = true # 192.168.0.0/16
+    return
   if (ip and 0xFFFE0000'u32) == 0xC6120000'u32:
-    return true # 198.18.0.0/15
+    result = true # 198.18.0.0/15
+    return
   if firstOctet >= 224'u32:
-    return true # 224.0.0.0/4 multicast + 240.0.0.0/4 reserved
+    result = true # 224.0.0.0/4 multicast + 240.0.0.0/4 reserved
+    return
   result = false
 
 proc isBlockedIpv6*(ip: IpAddress): bool =
   ## Indique si une adresse IPv6 (ou encapsulant IPv4) est non publique ou réservée.
   if ip.family != IpAddressFamily.IPv6:
-    return true
+    result = true
+    return
   let b = ip.address_v6
   var allZero = true
   for i in 0 .. 15:
@@ -134,7 +165,8 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
       allZero = false
       break
   if allZero:
-    return true # ::/128
+    result = true # ::/128
+    return
 
   var isLoopback = true
   for i in 0 .. 14:
@@ -142,16 +174,21 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
       isLoopback = false
       break
   if isLoopback and b[15] == 1'u8:
-    return true # ::1/128
+    result = true # ::1/128
+    return
 
   if (b[0] and 0xFE'u8) == 0xFC'u8:
-    return true # fc00::/7 (ULA)
+    result = true # fc00::/7 (ULA)
+    return
   if b[0] == 0xFE'u8 and (b[1] and 0xC0'u8) == 0x80'u8:
-    return true # fe80::/10 (link-local)
+    result = true # fe80::/10 (link-local)
+    return
   if b[0] == 0xFE'u8 and (b[1] and 0xC0'u8) == 0xC0'u8:
-    return true # fec0::/10 (RFC 3879 site-local)
+    result = true # fec0::/10 (RFC 3879 site-local)
+    return
   if b[0] == 0xFF'u8:
-    return true # ff00::/8 (multicast)
+    result = true # ff00::/8 (multicast)
+    return
 
   # ::ffff:0:0/96 (IPv4-mapped IPv6)
   var mappedPrefix = true
@@ -160,7 +197,8 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
       mappedPrefix = false
       break
   if mappedPrefix and b[10] == 0xFF'u8 and b[11] == 0xFF'u8:
-    return isBlockedIpv4(ipv4BytesToU32(b[12], b[13], b[14], b[15]))
+    result = isBlockedIpv4(ipv4BytesToU32(b[12], b[13], b[14], b[15]))
+    return
 
   # ::ffff:0:0/96 (RFC 2765 IPv4-translated IPv6)
   var translatedPrefix = true
@@ -169,7 +207,8 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
       translatedPrefix = false
       break
   if translatedPrefix and b[8] == 0xFF'u8 and b[9] == 0xFF'u8 and b[10] == 0'u8 and b[11] == 0'u8:
-    return true
+    result = true
+    return
 
   # ::/96 (IPv4-compatible IPv6)
   var compatPrefix = true
@@ -178,7 +217,8 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
       compatPrefix = false
       break
   if compatPrefix:
-    return isBlockedIpv4(ipv4BytesToU32(b[12], b[13], b[14], b[15]))
+    result = isBlockedIpv4(ipv4BytesToU32(b[12], b[13], b[14], b[15]))
+    return
 
   # 64:ff9b::/96 (NAT64) et 64:ff9b:1::/48
   if b[0] == 0x00'u8 and b[1] == 0x64'u8 and b[2] == 0xFF'u8 and b[3] == 0x9B'u8:
@@ -188,17 +228,21 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
         nat64Zero = false
         break
     if nat64Zero:
-      return isBlockedIpv4(ipv4BytesToU32(b[12], b[13], b[14], b[15]))
+      result = isBlockedIpv4(ipv4BytesToU32(b[12], b[13], b[14], b[15]))
+      return
     if b[4] == 0x00'u8 and b[5] == 0x01'u8:
-      return true
+      result = true
+      return
 
   # 2002::/16 (6to4)
   if b[0] == 0x20'u8 and b[1] == 0x02'u8:
-    return isBlockedIpv4(ipv4BytesToU32(b[2], b[3], b[4], b[5]))
+    result = isBlockedIpv4(ipv4BytesToU32(b[2], b[3], b[4], b[5]))
+    return
 
   # 2001::/32 (Teredo)
   if b[0] == 0x20'u8 and b[1] == 0x01'u8 and b[2] == 0x00'u8 and b[3] == 0x00'u8:
-    return true
+    result = true
+    return
 
   # 100::/64 (Discard-Only)
   if b[0] == 0x01'u8 and b[1] == 0x00'u8:
@@ -208,7 +252,8 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
         discZero = false
         break
     if discZero:
-      return true
+      result = true
+      return
 
   result = false
 
@@ -224,20 +269,25 @@ proc isBlockedIp*(ipStr: string): bool =
   ## Vérifie si une chaîne IP (IPv4 standard/obfusquée ou IPv6) cible un réseau non public.
   let raw = ipStr.strip()
   if raw.len == 0 or '%' in raw:
-    return true
+    result = true
+    return
   let h = normalizeHostForCheck(raw)
   if h.len == 0:
-    return true
+    result = true
+    return
   let atonOpt = tryParseInetAtonIpv4(h)
   if atonOpt.isSome:
-    return isBlockedIpv4(atonOpt.get())
+    result = isBlockedIpv4(atonOpt.get())
+    return
   try:
     let parsed = parseIpAddress(h)
     if parsed.family == IpAddressFamily.IPv4:
       let b = parsed.address_v4
-      return isBlockedIpv4(ipv4BytesToU32(b[0], b[1], b[2], b[3]))
+      result = isBlockedIpv4(ipv4BytesToU32(b[0], b[1], b[2], b[3]))
+      return
     else:
-      return isBlockedIpv6(parsed)
+      result = isBlockedIpv6(parsed)
+      return
   except ValueError:
     result = true
 
@@ -250,84 +300,104 @@ proc isBlockedHostname(host: string): bool =
     ".localhost", ".local", ".internal", ".localhost.localdomain"
   ]
   if host in BlockedExact:
-    return true
+    result = true
+    return
   for sfx in BlockedSuffixes:
     if host.endsWith(sfx):
-      return true
+      result = true
+      return
   result = false
 
 proc isLiteralIpHost(host: string): bool =
   let h = normalizeHostForCheck(host)
   if h.len == 0:
-    return false
+    result = false
+    return
   if tryParseInetAtonIpv4(h).isSome:
-    return true
+    result = true
+    return
   result = isIpAddress(h)
 
 proc checkUrlSsrfStatic*(url: string): Option[string] =
   ## Applique la validation statique SSRF sur le schéma, l'autorité, le port, l'hôte et les plages IP.
   let trimmed = url.strip()
   if trimmed.len == 0:
-    return some("Empty URL is forbidden")
+    result = some("Empty URL is forbidden")
+    return
   for ch in url:
     if ord(ch) < 0x20 or ord(ch) == 0x7F:
-      return some("SSRF blocked URL containing control characters")
+      result = some("SSRF blocked URL containing control characters")
+      return
     if ch == '\\':
-      return some("SSRF blocked URL containing backslash")
+      result = some("SSRF blocked URL containing backslash")
+      return
 
   var parsed: Uri
   try:
     parsed = parseUri(trimmed)
   except CatchableError as e:
-    return some("Invalid URL: " & e.msg)
+    result = some("Invalid URL: " & e.msg)
+    return
 
   let schemeLow = parsed.scheme.toLowerAscii()
   if schemeLow notin ["http", "https"]:
-    return some("Disallowed URL scheme '" & parsed.scheme & "': only http/https allowed")
+    result = some("Disallowed URL scheme '" & parsed.scheme & "': only http/https allowed")
+    return
 
   if parsed.username.len > 0 or parsed.password.len > 0:
-    return some("SSRF blocked URL containing userinfo credentials")
+    result = some("SSRF blocked URL containing userinfo credentials")
+    return
   let afterSchemeIdx = trimmed.find("://")
   if afterSchemeIdx >= 0:
     let rest = trimmed[afterSchemeIdx + 3 .. ^1]
     let authEnd = rest.find({'/', '?', '#'})
     let authority = if authEnd >= 0: rest[0 ..< authEnd] else: rest
     if '@' in authority:
-      return some("SSRF blocked URL containing '@' in authority")
+      result = some("SSRF blocked URL containing '@' in authority")
+      return
 
   if parsed.port.len > 0:
     try:
       let pNum = parseInt(parsed.port)
       if pNum < 1 or pNum > 65535:
-        return some("Invalid URL port: " & parsed.port)
+        result = some("Invalid URL port: " & parsed.port)
+        return
     except ValueError:
-      return some("Invalid URL port: " & parsed.port)
+      result = some("Invalid URL port: " & parsed.port)
+      return
 
   if '%' in parsed.hostname:
-    return some("SSRF blocked IPv6 zone ID in host")
+    result = some("SSRF blocked IPv6 zone ID in host")
+    return
 
   let normHost = normalizeHostForCheck(parsed.hostname)
   if normHost.len == 0:
-    return some("Missing hostname in URL")
+    result = some("Missing hostname in URL")
+    return
 
   if isBlockedHostname(normHost):
-    return some("SSRF blocked loopback/internal hostname: " & normHost)
+    result = some("SSRF blocked loopback/internal hostname: " & normHost)
+    return
 
   let atonOpt = tryParseInetAtonIpv4(normHost)
   if atonOpt.isSome:
     if isBlockedIpv4(atonOpt.get()):
-      return some("SSRF blocked private/loopback IPv4 address: " & normHost)
-    return none(string)
+      result = some("SSRF blocked private/loopback IPv4 address: " & normHost)
+      return
+    result = none(string)
+    return
 
   try:
     let ipAddr = parseIpAddress(normHost)
     if ipAddr.family == IpAddressFamily.IPv4:
       let b = ipAddr.address_v4
       if isBlockedIpv4(ipv4BytesToU32(b[0], b[1], b[2], b[3])):
-        return some("SSRF blocked private/loopback IPv4 address: " & normHost)
+        result = some("SSRF blocked private/loopback IPv4 address: " & normHost)
+        return
     else:
       if isBlockedIpv6(ipAddr):
-        return some("SSRF blocked private/loopback IPv6 address: " & normHost)
+        result = some("SSRF blocked private/loopback IPv6 address: " & normHost)
+        return
   except ValueError:
     discard
 
@@ -353,7 +423,8 @@ proc defaultDnsResolver*(): DnsResolver =
               ips.add(s)
           cur = cur.ai_next
         if ips.len == 0:
-          return (false, @[], "DNS resolution returned no addresses for " & host)
+          result = (false, @[], "DNS resolution returned no addresses for " & host)
+          return
         result = (true, ips, "")
       except CatchableError as e:
         result = (false, @[], "DNS resolution failed for " & host & ": " & e.msg)
@@ -365,37 +436,46 @@ proc defaultDnsResolver*(): DnsResolver =
 proc checkResolvedDns*(host: string, port: int, resolver: DnsResolver): Option[string] =
   ## Vérifie en mode live que toutes les IP résolues par DNS sont publiques (protection DNS rebinding).
   if resolver.resolve.isNil:
-    return some("DNS resolver is not configured")
+    result = some("DNS resolver is not configured")
+    return
   let dnsRes = resolver.resolve(host, port)
   if not dnsRes.ok:
-    return some("SSRF DNS resolution failed: " & dnsRes.error)
+    result = some("SSRF DNS resolution failed: " & dnsRes.error)
+    return
   if dnsRes.ips.len == 0:
-    return some("SSRF DNS resolution returned empty address list for " & host)
+    result = some("SSRF DNS resolution returned empty address list for " & host)
+    return
   for ip in dnsRes.ips:
     if isBlockedIp(ip):
-      return some("SSRF blocked private/loopback DNS IP (" & ip & ") for host " & host)
+      result = some("SSRF blocked private/loopback DNS IP (" & ip & ") for host " & host)
+      return
   result = none(string)
 
 proc startsWithIgnoreCaseAt(s: string, idx: int, pat: string): bool =
   if idx + pat.len > s.len:
-    return false
+    result = false
+    return
   for i in 0 ..< pat.len:
     if toLowerAscii(s[idx + i]) != toLowerAscii(pat[i]):
-      return false
+      result = false
+      return
   result = true
 
 proc matchClosingTagAt(s: string, idx: int, tagName: string): int =
   ## Retourne l'indice après '>' si </tagName ...> correspond à idx, sinon -1.
   let prefix = "</" & tagName
   if not startsWithIgnoreCaseAt(s, idx, prefix):
-    return -1
+    result = -1
+    return
   var j = idx + prefix.len
   if j >= s.len or s[j] notin {' ', '\t', '\r', '\n', '>'}:
-    return -1
+    result = -1
+    return
   while j < s.len and s[j] != '>':
     j = j + 1
   if j < s.len and s[j] == '>':
-    return j + 1
+    result = j + 1
+    return
   result = s.len
 
 proc matchOpeningIgnoredTag(s: string, idx: int): string =
@@ -404,7 +484,8 @@ proc matchOpeningIgnoredTag(s: string, idx: int): string =
     if startsWithIgnoreCaseAt(s, idx, prefix):
       let after = idx + prefix.len
       if after < s.len and s[after] in {' ', '\t', '\r', '\n', '>', '/'}:
-        return t
+        result = t
+        return
   result = ""
 
 proc decodeHtmlEntity(s: string, ampIdx: int): tuple[ok: bool, text: string, nextIdx: int] =
@@ -417,19 +498,33 @@ proc decodeHtmlEntity(s: string, ampIdx: int): tuple[ok: bool, text: string, nex
     if s[j] in {' ', '\t', '\n', '\r', '<', '&'}:
       break
   if semi < 0:
-    return (false, "", ampIdx)
+    result = (false, "", ampIdx)
+    return
 
   let ent = s[ampIdx + 1 ..< semi]
   if ent.len == 0:
-    return (false, "", ampIdx)
+    result = (false, "", ampIdx)
+    return
   let low = ent.toLowerAscii()
   case low
-  of "amp": return (true, "&", semi + 1)
-  of "lt": return (true, "<", semi + 1)
-  of "gt": return (true, ">", semi + 1)
-  of "quot": return (true, "\"", semi + 1)
-  of "apos": return (true, "'", semi + 1)
-  of "nbsp": return (true, " ", semi + 1)
+  of "amp":
+    result = (true, "&", semi + 1)
+    return
+  of "lt":
+    result = (true, "<", semi + 1)
+    return
+  of "gt":
+    result = (true, ">", semi + 1)
+    return
+  of "quot":
+    result = (true, "\"", semi + 1)
+    return
+  of "apos":
+    result = (true, "'", semi + 1)
+    return
+  of "nbsp":
+    result = (true, " ", semi + 1)
+    return
   else:
     if ent[0] == '#':
       var cp = 0
@@ -441,27 +536,34 @@ proc decodeHtmlEntity(s: string, ampIdx: int): tuple[ok: bool, text: string, nex
             okHex = false
             break
         if not okHex or parseHex(hexPart, cp) != hexPart.len:
-          return (false, "", ampIdx)
+          result = (false, "", ampIdx)
+          return
       elif ent.len >= 2:
         let decPart = ent[1 .. ^1]
         for ch in decPart:
           if not isDecDigit(ch):
-            return (false, "", ampIdx)
+            result = (false, "", ampIdx)
+            return
         try:
           cp = parseInt(decPart)
         except ValueError:
-          return (false, "", ampIdx)
+          result = (false, "", ampIdx)
+          return
       else:
-        return (false, "", ampIdx)
+        result = (false, "", ampIdx)
+        return
       if cp <= 0 or cp > 0x10FFFF or (cp >= 0xD800 and cp <= 0xDFFF):
-        return (true, " ", semi + 1)
-      return (true, toUTF8(Rune(cp)), semi + 1)
+        result = (true, " ", semi + 1)
+        return
+      result = (true, toUTF8(Rune(cp)), semi + 1)
+      return
   result = (false, "", ampIdx)
 
 proc truncateUtf8Chars*(text: string, maxChars: int): string =
   ## Tronque proprement une chaîne UTF-8 à au plus maxChars runes.
   if maxChars <= 0:
-    return text
+    result = text
+    return
   var count = 0
   var i = 0
   while i < text.len and count < maxChars:
@@ -556,14 +658,17 @@ proc resolveFixturePath(fixturePath: string): string =
 
 proc loadWebFixtures(path: string): tuple[ok: bool, root: JsonNode, error: string] =
   if path.len == 0 or not fileExists(path):
-    return (false, nil, "Offline web fixtures not configured")
+    result = (false, nil, "Offline web fixtures not configured")
+    return
   try:
     let parsed = parseJson(readFile(path))
     if parsed.kind != JObject:
-      return (false, nil, "Invalid web fixtures JSON: expected object")
+      result = (false, nil, "Invalid web fixtures JSON: expected object")
+      return
     if not parsed.hasKey("schemaVersion") or parsed["schemaVersion"].kind != JString or
        parsed["schemaVersion"].getStr() != "1.0":
-      return (false, nil, "Invalid web fixtures schemaVersion (expected \"1.0\")")
+      result = (false, nil, "Invalid web fixtures schemaVersion (expected \"1.0\")")
+      return
     result = (true, parsed, "")
   except CatchableError as e:
     result = (false, nil, "Failed to read web fixtures: " & e.msg)
@@ -576,9 +681,11 @@ proc defaultWebSearchBackend*(fixturePath: string = ""): WebSearchBackend =
       let fxPath = resolveFixturePath(explicitPath)
       let fx = loadWebFixtures(fxPath)
       if not fx.ok:
-        return (false, @[], fx.error)
+        result = (false, @[], fx.error)
+        return
       if not fx.root.hasKey("searchResults") or fx.root["searchResults"].kind != JArray:
-        return (true, @[], "")
+        result = (true, @[], "")
+        return
 
       let qLow = query.strip().toLowerAscii()
       var scored: seq[tuple[score: int, url: string, hit: WebSearchHit]] = @[]
@@ -627,30 +734,37 @@ proc defaultHttpFetcher*(fixturePath: string = ""): HttpFetcher =
       let fxPath = resolveFixturePath(explicitPath)
       let fx = loadWebFixtures(fxPath)
       if not fx.ok:
-        return HttpFetchResponse(ok: false, status: 0, url: url, error: "Offline network disabled: " & fx.error)
+        result = HttpFetchResponse(ok: false, status: 0, url: url, error: "Offline network disabled: " & fx.error)
+        return
       if not fx.root.hasKey("pages") or fx.root["pages"].kind != JObject or not fx.root["pages"].hasKey(url):
-        return HttpFetchResponse(ok: false, status: 404, url: url, error: "URL not found in offline fixture cache: " & url)
+        result = HttpFetchResponse(ok: false, status: 404, url: url, error: "URL not found in offline fixture cache: " & url)
+        return
       let page = fx.root["pages"][url]
       if page.kind != JObject:
-        return HttpFetchResponse(ok: false, status: 500, url: url, error: "Invalid fixture page entry for " & url)
+        result = HttpFetchResponse(ok: false, status: 500, url: url, error: "Invalid fixture page entry for " & url)
+        return
       let status = if page.hasKey("status") and page["status"].kind == JInt: page["status"].getInt() else: 200
       let ct = if page.hasKey("contentType") and page["contentType"].kind == JString: page["contentType"].getStr() else: "text/html"
       let body = if page.hasKey("body") and page["body"].kind == JString: page["body"].getStr() else: ""
       if body.len > maxBytes:
-        return HttpFetchResponse(ok: false, status: status, url: url, contentType: ct,
+        result = HttpFetchResponse(ok: false, status: status, url: url, contentType: ct,
           error: "Response body exceeds maxBytes limit (" & $maxBytes & ")")
+        return
       if status >= 400:
-        return HttpFetchResponse(ok: false, status: status, url: url, contentType: ct, body: body,
+        result = HttpFetchResponse(ok: false, status: status, url: url, contentType: ct, body: body,
           error: "HTTP error status " & $status & " for " & url)
+        return
       result = HttpFetchResponse(ok: true, status: status, url: url, contentType: ct, body: body, error: "")
   )
 
 proc effectivePortForUri(u: Uri): int =
   if u.port.len > 0:
     try:
-      return parseInt(u.port)
+      result = parseInt(u.port)
+      return
     except ValueError:
-      return 80
+      result = 80
+      return
   if u.scheme.toLowerAscii() == "https":
     result = 443
   else:
@@ -666,63 +780,75 @@ proc fetchWithRedirectGuard*(
 ): HttpFetchResponse =
   ## Exécute une requête HTTP avec validation SSRF (statique + DNS) sur l'URL et chaque redirection manuelle.
   if rawGet.isNil:
-    return HttpFetchResponse(ok: false, url: initialUrl, error: "HTTP transport callback is nil")
+    result = HttpFetchResponse(ok: false, url: initialUrl, error: "HTTP transport callback is nil")
+    return
   var curUrl = initialUrl
   var hops = 0
   while true:
     let ssrfErr = checkUrlSsrfStatic(curUrl)
     if ssrfErr.isSome:
-      return HttpFetchResponse(ok: false, url: curUrl, error: ssrfErr.get())
+      result = HttpFetchResponse(ok: false, url: curUrl, error: ssrfErr.get())
+      return
 
     let parsed = parseUri(curUrl)
     let normHost = normalizeHostForCheck(parsed.hostname)
     if not isLiteralIpHost(normHost):
       let dnsErr = checkResolvedDns(normHost, effectivePortForUri(parsed), dnsResolver)
       if dnsErr.isSome:
-        return HttpFetchResponse(ok: false, url: curUrl, error: dnsErr.get())
+        result = HttpFetchResponse(ok: false, url: curUrl, error: dnsErr.get())
+        return
 
     let resp = rawGet(curUrl, timeoutMs)
     if resp.status in [301, 302, 303, 307, 308]:
       let loc = resp.location.strip()
       if loc.len == 0:
-        return HttpFetchResponse(ok: false, status: resp.status, url: curUrl,
+        result = HttpFetchResponse(ok: false, status: resp.status, url: curUrl,
           error: "HTTP redirect (" & $resp.status & ") missing Location header")
+        return
       hops = hops + 1
       if hops > maxRedirects:
-        return HttpFetchResponse(ok: false, status: resp.status, url: curUrl,
+        result = HttpFetchResponse(ok: false, status: resp.status, url: curUrl,
           error: "Too many HTTP redirects (>" & $maxRedirects & ")")
+        return
       try:
         curUrl = $combine(parsed, parseUri(loc))
       except CatchableError as e:
-        return HttpFetchResponse(ok: false, status: resp.status, url: curUrl,
+        result = HttpFetchResponse(ok: false, status: resp.status, url: curUrl,
           error: "Invalid redirect URL: " & e.msg)
+        return
       continue
 
     if not resp.ok:
       var failed = resp
       if failed.url.len == 0:
         failed.url = curUrl
-      return failed
+      result = failed
+      return
 
     if resp.body.len > maxBytes:
-      return HttpFetchResponse(ok: false, status: resp.status, url: curUrl, contentType: resp.contentType,
+      result = HttpFetchResponse(ok: false, status: resp.status, url: curUrl, contentType: resp.contentType,
         error: "Response body exceeds maxBytes limit (" & $maxBytes & ")")
+      return
 
     if resp.status >= 400:
-      return HttpFetchResponse(ok: false, status: resp.status, url: curUrl, contentType: resp.contentType,
+      result = HttpFetchResponse(ok: false, status: resp.status, url: curUrl, contentType: resp.contentType,
         body: resp.body, error: "HTTP error status " & $resp.status & " for " & curUrl)
+      return
 
     var okResp = resp
     if okResp.url.len == 0:
       okResp.url = curUrl
-    return okResp
+    result = okResp
+    return
 
 proc readStreamBounded*(s: Stream, maxBytes: int): tuple[ok: bool, body: string] =
   ## Lit un flux jusqu'à maxBytes + 1 octets pour rejeter tôt les réponses surdimensionnées.
   if maxBytes <= 0:
-    return (false, "")
+    result = (false, "")
+    return
   if s.isNil:
-    return (true, "")
+    result = (true, "")
+    return
   var bodyStr = ""
   var buf = newString(8192)
   while true:
@@ -736,7 +862,8 @@ proc readStreamBounded*(s: Stream, maxBytes: int): tuple[ok: bool, body: string]
     bodyStr.setLen(oldLen + n)
     copyMem(addr bodyStr[oldLen], addr buf[0], n)
     if bodyStr.len > maxBytes:
-      return (false, "")
+      result = (false, "")
+      return
   result = (true, bodyStr)
 
 proc newLiveHttpFetcher*(maxRedirects: int = 5, dnsResolver: DnsResolver = defaultDnsResolver()): HttpFetcher =
@@ -753,7 +880,7 @@ proc newLiveHttpFetcher*(maxRedirects: int = 5, dnsResolver: DnsResolver = defau
           let ct = if resp.headers != nil and resp.headers.hasKey("content-type"): $resp.headers["content-type"] else: ""
           let loc = if resp.headers != nil and resp.headers.hasKey("location"): $resp.headers["location"] else: ""
           if codeInt in [301, 302, 303, 307, 308]:
-            return HttpFetchResponse(
+            result = HttpFetchResponse(
               ok: true,
               status: codeInt,
               url: targetUrl,
@@ -762,26 +889,29 @@ proc newLiveHttpFetcher*(maxRedirects: int = 5, dnsResolver: DnsResolver = defau
               error: "",
               location: loc
             )
+            return
           if resp.headers != nil and resp.headers.hasKey("content-length"):
             let clRaw = ($resp.headers["content-length"]).strip()
             var clVal: BiggestInt = 0
             if clRaw.len > 0 and parseBiggestInt(clRaw, clVal) == clRaw.len and clVal > BiggestInt(maxBytes):
-              return HttpFetchResponse(
+              result = HttpFetchResponse(
                 ok: false,
                 status: codeInt,
                 url: targetUrl,
                 contentType: ct,
                 error: "Response body exceeds maxBytes limit (" & $maxBytes & ")"
               )
+              return
           let readRes = readStreamBounded(resp.bodyStream, maxBytes)
           if not readRes.ok:
-            return HttpFetchResponse(
+            result = HttpFetchResponse(
               ok: false,
               status: codeInt,
               url: targetUrl,
               contentType: ct,
               error: "Response body exceeds maxBytes limit (" & $maxBytes & ")"
             )
+            return
           result = HttpFetchResponse(
             ok: codeInt < 400,
             status: codeInt,
@@ -804,15 +934,18 @@ proc newLiveWebSearchBackend*(fetcher: HttpFetcher = newLiveHttpFetcher()): WebS
   result = WebSearchBackend(
     search: proc(query: string, limit: int): tuple[ok: bool, hits: seq[WebSearchHit], error: string] {.gcsafe.} =
       if f.fetch.isNil:
-        return (false, @[], "Live search HttpFetcher is nil")
+        result = (false, @[], "Live search HttpFetcher is nil")
+        return
       let endpoint = "https://api.duckduckgo.com/?q=" & encodeUrl(query) & "&format=json&no_html=1&skip_disambig=1"
       let resp = f.fetch(endpoint, DefaultMaxFetchBytes, DefaultFetchTimeoutMs)
       if not resp.ok:
-        return (false, @[], resp.error)
+        result = (false, @[], resp.error)
+        return
       try:
         let doc = parseJson(resp.body)
         if doc.kind != JObject:
-          return (false, @[], "Unexpected DuckDuckGo JSON payload")
+          result = (false, @[], "Unexpected DuckDuckGo JSON payload")
+          return
         var hits: seq[WebSearchHit] = @[]
         let absText = if doc.hasKey("AbstractText") and doc["AbstractText"].kind == JString: doc["AbstractText"].getStr() else: ""
         let absUrl = if doc.hasKey("AbstractURL") and doc["AbstractURL"].kind == JString: doc["AbstractURL"].getStr() else: ""
@@ -867,26 +1000,32 @@ proc registerWebTools*(provider: var ToolProvider, searchBackend: WebSearchBacke
     ),
     proc(args: JsonNode): ToolResult {.gcsafe.} =
       if args.isNil or args.kind != JObject or not args.hasKey("query") or args["query"].kind != JString:
-        return toolErr("Missing or invalid string argument 'query'")
+        result = toolErr("Missing or invalid string argument 'query'")
+        return
       let query = args["query"].getStr().strip()
       if query.len == 0:
-        return toolErr("Empty web_search query")
+        result = toolErr("Empty web_search query")
+        return
 
       var limit = 5
       if args.hasKey("limit") and args["limit"].kind != JNull:
         if args["limit"].kind != JInt:
-          return toolErr("Argument 'limit' must be an integer")
+          result = toolErr("Argument 'limit' must be an integer")
+          return
         limit = args["limit"].getInt()
         if limit <= 0:
-          return toolErr("web_search limit must be > 0")
+          result = toolErr("web_search limit must be > 0")
+          return
       limit = min(limit, 50)
 
       if sb.search.isNil:
-        return toolErr("Web search backend is not configured")
+        result = toolErr("Web search backend is not configured")
+        return
       try:
         let sRes = sb.search(query, limit)
         if not sRes.ok:
-          return toolErr(if sRes.error.len > 0: sRes.error else: "web_search backend failed")
+          result = toolErr(if sRes.error.len > 0: sRes.error else: "web_search backend failed")
+          return
         var arr = newJArray()
         let take = min(limit, sRes.hits.len)
         for i in 0 ..< take:
@@ -919,48 +1058,60 @@ proc registerWebTools*(provider: var ToolProvider, searchBackend: WebSearchBacke
     ),
     proc(args: JsonNode): ToolResult {.gcsafe.} =
       if args.isNil or args.kind != JObject or not args.hasKey("url") or args["url"].kind != JString:
-        return toolErr("Missing or invalid string argument 'url'")
+        result = toolErr("Missing or invalid string argument 'url'")
+        return
       let url = args["url"].getStr().strip()
       let ssrfErr = checkUrlSsrfStatic(url)
       if ssrfErr.isSome:
-        return toolErr(ssrfErr.get())
+        result = toolErr(ssrfErr.get())
+        return
 
       var maxBytes = DefaultMaxFetchBytes
       if args.hasKey("maxBytes") and args["maxBytes"].kind != JNull:
         if args["maxBytes"].kind != JInt:
-          return toolErr("Argument 'maxBytes' must be an integer")
+          result = toolErr("Argument 'maxBytes' must be an integer")
+          return
         maxBytes = args["maxBytes"].getInt()
         if maxBytes <= 0:
-          return toolErr("Argument 'maxBytes' must be > 0")
+          result = toolErr("Argument 'maxBytes' must be > 0")
+          return
         maxBytes = min(maxBytes, MaxFetchBytesCap)
 
       var maxChars = DefaultHtmlMaxChars
       if args.hasKey("maxChars") and args["maxChars"].kind != JNull:
         if args["maxChars"].kind != JInt:
-          return toolErr("Argument 'maxChars' must be an integer")
+          result = toolErr("Argument 'maxChars' must be an integer")
+          return
         maxChars = args["maxChars"].getInt()
         if maxChars <= 0:
-          return toolErr("Argument 'maxChars' must be > 0")
+          result = toolErr("Argument 'maxChars' must be > 0")
+          return
 
       var timeoutMs = DefaultFetchTimeoutMs
       if args.hasKey("timeoutMs") and args["timeoutMs"].kind != JNull:
         if args["timeoutMs"].kind != JInt:
-          return toolErr("Argument 'timeoutMs' must be an integer")
+          result = toolErr("Argument 'timeoutMs' must be an integer")
+          return
         timeoutMs = args["timeoutMs"].getInt()
         if timeoutMs <= 0:
-          return toolErr("Argument 'timeoutMs' must be > 0")
+          result = toolErr("Argument 'timeoutMs' must be > 0")
+          return
         timeoutMs = clamp(timeoutMs, 100, 60_000)
 
       if hf.fetch.isNil:
-        return toolErr("HTTP fetcher is not configured")
+        result = toolErr("HTTP fetcher is not configured")
+        return
       try:
         let resp = hf.fetch(url, maxBytes, timeoutMs)
         if not resp.ok:
-          return toolErr(if resp.error.len > 0: resp.error else: "web_fetch failed for " & url)
+          result = toolErr(if resp.error.len > 0: resp.error else: "web_fetch failed for " & url)
+          return
         if resp.body.len > maxBytes:
-          return toolErr("Response body exceeds maxBytes limit (" & $maxBytes & ")")
+          result = toolErr("Response body exceeds maxBytes limit (" & $maxBytes & ")")
+          return
         if resp.status >= 400:
-          return toolErr("HTTP error status " & $resp.status & " for " & url)
+          result = toolErr("HTTP error status " & $resp.status & " for " & url)
+          return
 
         let finalUrl = if resp.url.len > 0: resp.url else: url
         let ctLow = resp.contentType.toLowerAscii()

@@ -1,6 +1,8 @@
 ## Définition de graphe, sérialisation canonique et accesseurs topologiques (I2, I4, R9, R12).
 import std/[json, options, algorithm]
-import ./[ids, types]
+import ./[ids, types, graph_codec]
+
+export graph_codec
 
 proc findNode*(g: GraphDef, id: NodeId): Option[NodeDef] =
   ## Recherche un nœud par NodeId dans le graphe.
@@ -53,130 +55,6 @@ proc errorEdgesFrom*(g: GraphDef, id: NodeId): seq[EdgeDef] =
   sort(res, proc(a, b: EdgeDef): int = cmp(a.id, b.id))
   result = res
 
-proc effectiveAllowedKinds*(c: ChannelDef): seq[MessageKind] =
-  ## Retourne les MessageKind autorisés sur un canal (défaut hors mkInfo si vide).
-  if c.allowedKinds.len > 0:
-    result = c.allowedKinds
-  else:
-    # SPEC 5.4 : mkInfo n'est jamais autorisé sur un canal
-    result = @[mkControl, mkData, mkError]
-
-proc slotDeclToJson*(s: SlotDecl): JsonNode =
-  ## Sérialise une SlotDecl en JSON canonique (R12).
-  var obj = newJObject()
-  if s.conflictPolicy.isSome:
-    obj["conflictPolicy"] = %($s.conflictPolicy.get())
-  else:
-    obj["conflictPolicy"] = newJNull()
-  obj["defaultValue"] = canonicalJson(s.defaultValue)
-  obj["id"] = s.id.toJson()
-  obj["required"] = %s.required
-  obj["slotType"] = %($s.slotType)
-  result = canonicalJson(obj)
-
-proc slotDeclFromJson*(node: JsonNode): tuple[decl: SlotDecl, issue: Option[ValidationIssue]] =
-  ## Décode une SlotDecl depuis JSON en mode fermé (D6).
-  var zeroDecl = SlotDecl()
-  if node.isNil or node.kind != JObject:
-    result = (zeroDecl, some(makeIssue("V5", "errMalformedSlotDecl", "SlotDecl must be a JSON object")))
-    return
-  if not node.hasKey("id") or node["id"].kind != JString:
-    result = (zeroDecl, some(makeIssue("V2", "errMissingSlotId", "SlotDecl missing string 'id'")))
-    return
-  var st = stAny
-  if node.hasKey("slotType"):
-    if node["slotType"].kind != JString:
-      result = (zeroDecl, some(makeIssue("V5", "errInvalidSlotType", "SlotDecl.slotType must be string")))
-      return
-    let parsed = parseSlotType(node["slotType"].getStr())
-    if parsed.isNone:
-      result = (zeroDecl, some(makeIssue("V5", "errUnknownSlotType", "Unknown slotType")))
-      return
-    st = parsed.get()
-  var cp = none(ConflictPolicy)
-  if node.hasKey("conflictPolicy"):
-    if node["conflictPolicy"].kind == JNull:
-      cp = none(ConflictPolicy)
-    elif node["conflictPolicy"].kind == JString:
-      let parsed = parseConflictPolicy(node["conflictPolicy"].getStr())
-      if parsed.isNone:
-        result = (zeroDecl, some(makeIssue("V5", "errUnknownConflictPolicy", "Unknown conflictPolicy")))
-        return
-      cp = some(parsed.get())
-    else:
-      result = (zeroDecl, some(makeIssue("V5", "errInvalidConflictPolicy", "conflictPolicy must be string or null")))
-      return
-  var req = false
-  if node.hasKey("required"):
-    if node["required"].kind != JBool:
-      result = (zeroDecl, some(makeIssue("V5", "errInvalidSlotRequired", "SlotDecl.required must be boolean")))
-      return
-    req = node["required"].getBool()
-  let defVal = if node.hasKey("defaultValue"): canonicalJson(node["defaultValue"]) else: newJNull()
-  result = (SlotDecl(
-    id: SlotId(node["id"].getStr()),
-    slotType: st,
-    required: req,
-    defaultValue: defVal,
-    conflictPolicy: cp
-  ), none(ValidationIssue))
-
-proc channelDefToJson*(c: ChannelDef): JsonNode =
-  ## Sérialise une ChannelDef en JSON canonique (R12).
-  var obj = newJObject()
-  var kindsArr = newJArray()
-  for k in effectiveAllowedKinds(c):
-    kindsArr.add(%($k))
-  obj["allowedKinds"] = kindsArr
-  obj["capacity"] = %c.capacity
-  obj["id"] = c.id.toJson()
-  obj["meta"] = canonicalJson(c.meta)
-  obj["semantics"] = %($c.semantics)
-  result = canonicalJson(obj)
-
-proc channelDefFromJson*(node: JsonNode): tuple[channel: ChannelDef, issue: Option[ValidationIssue]] =
-  ## Décode une ChannelDef depuis JSON en mode fermé (I6, R33).
-  var zeroCh = ChannelDef()
-  if node.isNil or node.kind != JObject:
-    result = (zeroCh, some(makeIssue("V4", "errMalformedChannelDef", "ChannelDef must be a JSON object")))
-    return
-  if not node.hasKey("id") or node["id"].kind != JString or
-     not node.hasKey("semantics") or node["semantics"].kind != JString:
-    result = (zeroCh, some(makeIssue("V4", "errMalformedChannelDef", "ChannelDef missing 'id' or 'semantics'")))
-    return
-  let semOpt = parseChannelSemantics(node["semantics"].getStr())
-  if semOpt.isNone:
-    result = (zeroCh, some(makeIssue("I6", "errUnknownChannelSemantics", "Unknown ChannelSemantics")))
-    return
-  var cap = 0
-  if node.hasKey("capacity"):
-    if node["capacity"].kind != JInt:
-      result = (zeroCh, some(makeIssue("V4", "errInvalidChannelCapacity", "ChannelDef.capacity must be an integer")))
-      return
-    cap = node["capacity"].getInt()
-  var allowed: seq[MessageKind] = @[]
-  if node.hasKey("allowedKinds"):
-    if node["allowedKinds"].kind != JArray:
-      result = (zeroCh, some(makeIssue("V4", "errInvalidAllowedKinds", "allowedKinds must be an array")))
-      return
-    for item in node["allowedKinds"].items:
-      if item.kind != JString:
-        result = (zeroCh, some(makeIssue("V4", "errInvalidAllowedKinds", "allowedKinds items must be strings")))
-        return
-      let kOpt = parseMessageKind(item.getStr())
-      if kOpt.isNone:
-        result = (zeroCh, some(makeIssue("I6", "errUnknownMessageKind", "Unknown MessageKind in allowedKinds")))
-        return
-      allowed.add(kOpt.get())
-  let metaVal = if node.hasKey("meta"): canonicalJson(node["meta"]) else: newJNull()
-  result = (ChannelDef(
-    id: ChannelId(node["id"].getStr()),
-    semantics: semOpt.get(),
-    capacity: cap,
-    allowedKinds: allowed,
-    meta: metaVal
-  ), none(ValidationIssue))
-
 proc nodeDefToJson*(n: NodeDef): JsonNode =
   ## Sérialise un NodeDef en JSON canonique sans closure (I4, R12).
   var obj = newJObject()
@@ -186,6 +64,7 @@ proc nodeDefToJson*(n: NodeDef): JsonNode =
   obj["id"] = n.id.toJson()
   obj["interlocutorId"] = n.interlocutorId.toJson()
   obj["meta"] = canonicalJson(n.meta)
+  encodeOptionalPayloadContract(obj, n.payloadContract)
   var readsArr = newJArray()
   var sortedReads = n.reads
   sort(sortedReads)
@@ -202,8 +81,8 @@ proc nodeDefToJson*(n: NodeDef): JsonNode =
   obj["writes"] = writesArr
   result = canonicalJson(obj)
 
-proc nodeDefFromJson*(node: JsonNode): tuple[nodeDef: NodeDef, issue: Option[ValidationIssue]] =
-  ## Décode un NodeDef depuis JSON en mode fermé (I4, I6, R33).
+proc nodeDefFromJson*(node: JsonNode, schemaVersion: string = CurrentSchemaVersion): tuple[nodeDef: NodeDef, issue: Option[ValidationIssue]] =
+  ## Décode un NodeDef depuis JSON en mode fermé (I4, I6, R33, C-VER-1.2).
   var zeroN = NodeDef()
   if node.isNil or node.kind != JObject:
     result = (zeroN, some(makeIssue("V2", "errMalformedNodeDef", "NodeDef must be a JSON object")))
@@ -215,6 +94,10 @@ proc nodeDefFromJson*(node: JsonNode): tuple[nodeDef: NodeDef, issue: Option[Val
   let catOpt = parseNodeCategory(node["category"].getStr())
   if catOpt.isNone:
     result = (zeroN, some(makeIssue("I6", "errUnknownNodeCategory", "Unknown NodeCategory")))
+    return
+  if schemaVersion == "1.0" and catOpt.get() == ncHuman:
+    result = (zeroN, some(makeIssue("I2/R9", "errHumanNodeInV10",
+      "NodeCategory 'human' requires schemaVersion '1.1' (rejected on '1.0')")))
     return
   var reads: seq[SlotId] = @[]
   if node.hasKey("reads"):
@@ -262,6 +145,10 @@ proc nodeDefFromJson*(node: JsonNode): tuple[nodeDef: NodeDef, issue: Option[Val
     iid = InterlocutorId(node["interlocutorId"].getStr())
   let cfg = if node.hasKey("config"): canonicalJson(node["config"]) else: newJNull()
   let metaVal = if node.hasKey("meta"): canonicalJson(node["meta"]) else: newJNull()
+  let pcRes = decodeOptionalPayloadContract(node)
+  if not pcRes.ok:
+    result = (zeroN, some(makeIssue("C1.1", pcRes.code, pcRes.message)))
+    return
   result = (NodeDef(
     id: NodeId(node["id"].getStr()),
     category: catOpt.get(),
@@ -272,73 +159,7 @@ proc nodeDefFromJson*(node: JsonNode): tuple[nodeDef: NodeDef, issue: Option[Val
     reads: reads,
     writes: writes,
     config: cfg,
-    meta: metaVal
-  ), none(ValidationIssue))
-
-proc edgeDefToJson*(e: EdgeDef): JsonNode =
-  ## Sérialise une EdgeDef en JSON canonique (R12).
-  var obj = newJObject()
-  obj["channelId"] = e.channelId.toJson()
-  obj["condition"] = %e.condition
-  obj["fromNode"] = e.fromNode.toJson()
-  obj["id"] = e.id.toJson()
-  obj["isErrorEdge"] = %e.isErrorEdge
-  obj["kind"] = %($e.kind)
-  obj["meta"] = canonicalJson(e.meta)
-  if e.slotId.isSome:
-    obj["slotId"] = e.slotId.get().toJson()
-  else:
-    obj["slotId"] = newJNull()
-  obj["toNode"] = e.toNode.toJson()
-  result = canonicalJson(obj)
-
-proc edgeDefFromJson*(node: JsonNode): tuple[edge: EdgeDef, issue: Option[ValidationIssue]] =
-  ## Décode une EdgeDef depuis JSON en mode fermé (I6, R33).
-  var zeroE = EdgeDef()
-  if node.isNil or node.kind != JObject:
-    result = (zeroE, some(makeIssue("V4", "errMalformedEdgeDef", "EdgeDef must be a JSON object")))
-    return
-  if not node.hasKey("id") or node["id"].kind != JString or
-     not node.hasKey("fromNode") or node["fromNode"].kind != JString or
-     not node.hasKey("toNode") or node["toNode"].kind != JString or
-     not node.hasKey("kind") or node["kind"].kind != JString or
-     not node.hasKey("channelId") or node["channelId"].kind != JString:
-    result = (zeroE, some(makeIssue("V4", "errMalformedEdgeDef", "EdgeDef missing required fields")))
-    return
-  let kindOpt = parseMessageKind(node["kind"].getStr())
-  if kindOpt.isNone:
-    result = (zeroE, some(makeIssue("I6", "errUnknownMessageKind", "Unknown EdgeDef.kind")))
-    return
-  var slotOpt = none(SlotId)
-  if node.hasKey("slotId"):
-    if node["slotId"].kind == JString:
-      if node["slotId"].getStr().len > 0:
-        slotOpt = some(SlotId(node["slotId"].getStr()))
-    elif node["slotId"].kind != JNull:
-      result = (zeroE, some(makeIssue("V5", "errInvalidEdgeSlot", "EdgeDef.slotId must be a string or null")))
-      return
-  var cond = ""
-  if node.hasKey("condition"):
-    if node["condition"].kind != JString:
-      result = (zeroE, some(makeIssue("V4", "errInvalidEdgeCondition", "EdgeDef.condition must be a string")))
-      return
-    cond = node["condition"].getStr()
-  var isErr = (kindOpt.get() == mkError)
-  if node.hasKey("isErrorEdge"):
-    if node["isErrorEdge"].kind != JBool:
-      result = (zeroE, some(makeIssue("V7", "errInvalidEdgeFlag", "EdgeDef.isErrorEdge must be a boolean")))
-      return
-    isErr = node["isErrorEdge"].getBool()
-  let metaVal = if node.hasKey("meta"): canonicalJson(node["meta"]) else: newJNull()
-  result = (EdgeDef(
-    id: EdgeId(node["id"].getStr()),
-    fromNode: NodeId(node["fromNode"].getStr()),
-    toNode: NodeId(node["toNode"].getStr()),
-    kind: kindOpt.get(),
-    channelId: ChannelId(node["channelId"].getStr()),
-    condition: cond,
-    slotId: slotOpt,
-    isErrorEdge: isErr,
+    payloadContract: pcRes.contract,
     meta: metaVal
   ), none(ValidationIssue))
 
@@ -381,7 +202,7 @@ proc graphToJson*(g: GraphDef): JsonNode =
   result = canonicalJson(obj)
 
 proc graphFromJson*(node: JsonNode): tuple[graph: GraphDef, issue: Option[ValidationIssue]] =
-  ## Décode un GraphDef depuis JSON en vérifiant schemaVersion == "1.0" (I2, R9).
+  ## Décode un GraphDef depuis JSON en vérifiant schemaVersion (I2, R9, C-VER-1.2).
   var zeroG = GraphDef()
   let verIssue = checkSchemaVersion(node)
   if verIssue.isSome:
@@ -425,20 +246,24 @@ proc graphFromJson*(node: JsonNode): tuple[graph: GraphDef, issue: Option[Valida
       return
     channels.add(res.channel)
 
+  let graphVer = node["schemaVersion"].getStr()
   var nodes: seq[NodeDef] = @[]
   for item in node["nodes"].items:
-    let res = nodeDefFromJson(item)
+    let res = nodeDefFromJson(item, graphVer)
     if res.issue.isSome:
       result = (zeroG, res.issue)
       return
     nodes.add(res.nodeDef)
 
   var edges: seq[EdgeDef] = @[]
+  var migratedLegacy = false
   for item in node["edges"].items:
-    let res = edgeDefFromJson(item)
+    let res = edgeDefFromJson(item, graphVer)
     if res.issue.isSome:
       result = (zeroG, res.issue)
       return
+    if graphVer == "1.0" and res.edge.condition.isSome:
+      migratedLegacy = true
     edges.add(res.edge)
 
   var nameVal = ""
@@ -462,7 +287,7 @@ proc graphFromJson*(node: JsonNode): tuple[graph: GraphDef, issue: Option[Valida
   let metaVal = if node.hasKey("meta"): canonicalJson(node["meta"]) else: newJNull()
 
   result = (GraphDef(
-    schemaVersion: node["schemaVersion"].getStr(),
+    schemaVersion: if migratedLegacy: CurrentSchemaVersion else: graphVer,
     id: node["id"].getStr(),
     name: nameVal,
     entryNode: entryVal,

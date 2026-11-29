@@ -194,7 +194,7 @@ def t3_09_supervisor_concurrency_checkpoint_inspect(cfg: TargetConfig) -> None:
         )
         assert res.returncode == 0, res.stderr
         insp = run_cli(cfg.primary_cmd, ["inspect", str(cp)], cwd=ws)
-        assert insp.returncode == 0 and "checkpoint" in insp.stdout.lower() and "1.0" in insp.stdout
+        assert insp.returncode == 0 and "checkpoint" in insp.stdout.lower() and "1.1" in insp.stdout
 
 
 def t3_10_validate_roles_bad_schema_fails_closed(cfg: TargetConfig) -> None:

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.1",
+  "id": "reviewer",
+  "name": "Quality Reviewer",
+  "interlocutorId": "reviewer",
+  "color": "yellow",
+  "systemPrompt": "You are a quality reviewer checking invariants and failure modes.",
+  "model": "mock-model",
+  "allowedTools": ["doc_extract", "doc_check"],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {"role": "reviewer"}
+  },
+  "meta": {"role": "review"}
+}

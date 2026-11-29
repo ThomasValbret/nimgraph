@@ -1,0 +1,579 @@
+{
+  "edges": [
+    {
+      "from": "start",
+      "id": "e1",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBroadcast",
+      "to": "worker_a"
+    },
+    {
+      "from": "start",
+      "id": "e2",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBroadcast",
+      "to": "worker_b"
+    },
+    {
+      "from": "start",
+      "id": "e3",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBroadcast",
+      "to": "worker_c"
+    },
+    {
+      "from": "worker_a",
+      "id": "e4",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "vote"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBarrier",
+      "to": "barrier_merge"
+    },
+    {
+      "from": "worker_b",
+      "id": "e5",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "vote"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "developer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBarrier",
+      "to": "barrier_merge"
+    },
+    {
+      "from": "worker_c",
+      "id": "e6",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "vote"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBarrier",
+      "to": "barrier_merge"
+    },
+    {
+      "from": "barrier_merge",
+      "id": "e7",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "end"
+    }
+  ],
+  "id": "spec_03_fan_out_fan_in",
+  "maxSteps": 16,
+  "meta": {},
+  "motif": "fanOutFanIn",
+  "name": "SPEC 10.3 \u2014 FanOut-FanIn Barrier Motif",
+  "nodes": [
+    {
+      "category": "ncStart",
+      "id": "start",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "category": "ncLlm",
+      "id": "worker_a",
+      "interlocutorId": "architect",
+      "meta": {},
+      "outputSlot": "branch_a",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "vote"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Angle architecture pour : {{prompt}}",
+      "roleId": "architect"
+    },
+    {
+      "category": "ncLlm",
+      "id": "worker_b",
+      "interlocutorId": "developer",
+      "meta": {},
+      "outputSlot": "branch_b",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "vote"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "developer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Angle impl\u00e9mentation pour : {{prompt}}",
+      "roleId": "developer"
+    },
+    {
+      "category": "ncLlm",
+      "id": "worker_c",
+      "interlocutorId": "reviewer",
+      "meta": {},
+      "outputSlot": "branch_c",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "vote"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Angle risques et tests pour : {{prompt}}",
+      "roleId": "reviewer"
+    },
+    {
+      "category": "ncMerge",
+      "id": "barrier_merge",
+      "mergeMode": "object",
+      "meta": {},
+      "outputSlot": "merged_branches",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "branch_a",
+        "branch_b",
+        "branch_c"
+      ],
+      "writes": [
+        "merged_branches"
+      ]
+    },
+    {
+      "category": "ncEnd",
+      "id": "end",
+      "meta": {}
+    }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {}
+}

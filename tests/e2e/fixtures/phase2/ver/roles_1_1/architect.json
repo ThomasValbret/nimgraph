@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.1",
+  "id": "architect",
+  "name": "System Architect",
+  "interlocutorId": "architect",
+  "color": "cyan",
+  "systemPrompt": "You are a systems architect verifying schemaVersion 1.1 contracts.",
+  "model": "mock-model",
+  "allowedTools": [
+    "doc_index",
+    "doc_search"
+  ],
+  "outputContract": {
+    "type": "object",
+    "required": {
+      "content": {
+        "type": "string"
+      },
+      "finishReason": {
+        "type": "string"
+      },
+      "model": {
+        "type": "string"
+      },
+      "roleId": {
+        "type": "string"
+      },
+      "slot": {
+        "type": "string"
+      },
+      "toolCalls": {
+        "type": "array"
+      }
+    }
+  },
+  "meta": {
+    "role": "architecture"
+  }
+}

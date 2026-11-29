@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c8_subgraph_isolated",
+  "name": "C8 isolated subgraph with reads/writes boundary",
+  "motif": "sequential",
+  "maxSteps": 32,
+  "slots": {
+    "parent_in": "hello_sub",
+    "parent_out": null,
+    "parent_secret": "must_not_leak"
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "sub_node",
+      "category": "ncSubgraph",
+      "reads": ["parent_in"],
+      "writes": ["parent_out"],
+      "config": {
+        "subgraphId": "sub_iso",
+        "reads": ["parent_in"],
+        "writes": ["parent_out"],
+        "joinPolicy": "all_required",
+        "allowBudgetOverrun": false,
+        "graph": {
+          "schemaVersion": "1.1",
+          "id": "sub_iso_graph",
+          "name": "Child Isolated Subgraph",
+          "maxSteps": 16,
+          "slots": {
+            "parent_in": null,
+            "internal_tmp": "child_only_secret",
+            "parent_out": null
+          },
+          "nodes": [
+            { "id": "c_start", "category": "ncStart", "meta": {} },
+            {
+              "id": "c_llm",
+              "category": "ncLlm",
+              "roleId": "architect",
+              "interlocutorId": "architect",
+              "reads": ["parent_in", "internal_tmp"],
+              "writes": ["parent_out"],
+              "promptTemplate": "Child reads {{parent_in}} and {{internal_tmp}}",
+              "outputSlot": "parent_out",
+              "meta": {}
+            },
+            { "id": "c_end", "category": "ncEnd", "meta": {} }
+          ],
+          "edges": [
+            { "id": "ce1", "from": "c_start", "to": "c_llm", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+            { "id": "ce2", "from": "c_llm", "to": "c_end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+          ],
+          "meta": {}
+        }
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "sub_node", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "sub_node", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

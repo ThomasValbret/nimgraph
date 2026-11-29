@@ -1,0 +1,765 @@
+{
+  "edges": [
+    {
+      "from": "start",
+      "id": "e1",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBroadcast",
+      "to": "debater_arch"
+    },
+    {
+      "from": "start",
+      "id": "e2",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBroadcast",
+      "to": "debater_rev"
+    },
+    {
+      "from": "debater_arch",
+      "id": "e3",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBarrier",
+      "to": "round_merge"
+    },
+    {
+      "from": "debater_rev",
+      "id": "e4",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBarrier",
+      "to": "round_merge"
+    },
+    {
+      "from": "round_merge",
+      "id": "e5",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "debate_gate"
+    },
+    {
+      "from": "debate_gate",
+      "id": "e6",
+      "kind": "mkControl",
+      "meta": {
+        "loopBack": true
+      },
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "debate_done",
+      "to": "round_bcast"
+    },
+    {
+      "from": "debate_gate",
+      "id": "e7",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "debate_done",
+      "to": "moderator_close"
+    },
+    {
+      "from": "round_bcast",
+      "id": "e8",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBroadcast",
+      "to": "debater_arch"
+    },
+    {
+      "from": "round_bcast",
+      "id": "e9",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csBroadcast",
+      "to": "debater_rev"
+    },
+    {
+      "from": "moderator_close",
+      "id": "e10",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "moderator"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "end"
+    }
+  ],
+  "id": "spec_08_debate",
+  "maxSteps": 32,
+  "meta": {},
+  "motif": "debate",
+  "name": "SPEC 10.8 \u2014 Multi-Round Debate with Moderator Consensus",
+  "nodes": [
+    {
+      "category": "ncStart",
+      "id": "start",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "category": "ncLlm",
+      "id": "debater_arch",
+      "interlocutorId": "architect",
+      "meta": {},
+      "outputSlot": "arch_out",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Tour {{slot:round}} \u2014 position architecte sur : {{prompt}} (\u00e9changes pr\u00e9c\u00e9dents : {{slot:round_transcript}})",
+      "roleId": "architect"
+    },
+    {
+      "category": "ncLlm",
+      "id": "debater_rev",
+      "interlocutorId": "reviewer",
+      "meta": {},
+      "outputSlot": "rev_out",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Tour {{slot:round}} \u2014 contre-arguments relecteur sur : {{prompt}} (\u00e9changes pr\u00e9c\u00e9dents : {{slot:round_transcript}})",
+      "roleId": "reviewer"
+    },
+    {
+      "approveOnIteration": 2,
+      "approvedSlot": "debate_done",
+      "category": "ncMerge",
+      "id": "round_merge",
+      "iterationSlot": "round",
+      "maxIterations": 2,
+      "mergeMode": "object",
+      "meta": {},
+      "outputSlot": "round_transcript",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "arch_out",
+        "rev_out",
+        "round"
+      ],
+      "writes": [
+        "round_transcript",
+        "round",
+        "debate_done"
+      ]
+    },
+    {
+      "category": "ncRouter",
+      "id": "debate_gate",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "debate_done"
+      ],
+      "routes": [
+        {
+          "equals": true,
+          "target": "moderator_close",
+          "whenSlot": "debate_done"
+        },
+        {
+          "equals": false,
+          "target": "round_bcast",
+          "whenSlot": "debate_done"
+        }
+      ]
+    },
+    {
+      "category": "ncMerge",
+      "id": "round_bcast",
+      "mergeMode": "passthrough",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "merged"
+        },
+        "root": {
+          "optional": {
+            "count": {
+              "max": 10000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "merged": {
+              "type": "object"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "category": "ncLlm",
+      "id": "moderator_close",
+      "interlocutorId": "moderator",
+      "meta": {},
+      "outputSlot": "consensus",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "moderator"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Consensus final du d\u00e9bat : {{slot:round_transcript}}",
+      "roleId": "moderator"
+    },
+    {
+      "category": "ncEnd",
+      "id": "end",
+      "meta": {}
+    }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "debate_done": false,
+    "round": 0,
+    "round_transcript": ""
+  }
+}

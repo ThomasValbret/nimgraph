@@ -1,0 +1,41 @@
+{
+  "ci_tokens": [
+    "push:",
+    "pull_request:",
+    "main",
+    "2.4.",
+    "(2, 4, 0)",
+    "Warning:",
+    "tests/ci/check_rules.py",
+    "--self-test",
+    "--threads:on",
+    "--threads:off",
+    "test_core_standalone.nim",
+    "nimble test",
+    "tests/e2e/run_e2e.py",
+    "01_sequential.json",
+    "replay"
+  ],
+  "legacy_py": [
+    "tests/e2e/run_e2e.py",
+    "tests/e2e/harness.py",
+    "tests/e2e/stub_orch.py",
+    "tests/e2e/cases/__init__.py",
+    "tests/e2e/cases/tier1_features.py",
+    "tests/e2e/cases/tier2_boundaries.py",
+    "tests/e2e/cases/tier3_pairwise.py",
+    "tests/e2e/cases/tier4_scenarios.py"
+  ],
+  "bad_cli_args": [
+    ["bogus_subcmd"],
+    ["validate"],
+    ["inspect"],
+    ["replay"],
+    ["run"],
+    ["run", "g.json", "--bogus"],
+    ["run", "g.json", "--mode", "bad"],
+    ["demo", "--layout", "grid"],
+    ["demo", "--width", "0"],
+    ["run", "g.json", "--max-budget-eur", "10.0"]
+  ]
+}

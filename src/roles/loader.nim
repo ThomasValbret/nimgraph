@@ -1,6 +1,6 @@
 ## Chargeur déclaratif et validé des spécifications de rôles JSON (I2, I5, I7, I8, R2, R9, R12, R32).
 import std/[json, options, algorithm, strutils, math]
-import ../core/[ids, types]
+import ../core/[ids, types, payload]
 import ../store/store except canonicalJson, toCanonicalJsonString
 
 const
@@ -212,6 +212,27 @@ proc roleSpecFromJson*(node: JsonNode): RoleLoadResult =
       return
     metaObj["slots"] = canonicalJson(node["slots"])
 
+  var outContract = none(PayloadContract)
+  if node.hasKey("outputContract") and node["outputContract"].kind != JNull:
+    let ocRes = payloadContractFromJson(node["outputContract"])
+    if not ocRes.ok:
+      result = RoleLoadResult(
+        ok: false,
+        role: zeroRole,
+        error: some(makeError(ekValidation, ocRes.code,
+          "RoleSpec '" & roleId & "' invalid outputContract: " & ocRes.message))
+      )
+      return
+    outContract = some(ocRes.contract)
+  elif node["schemaVersion"].getStr() == "1.1":
+    result = RoleLoadResult(
+      ok: false,
+      role: zeroRole,
+      error: some(makeError(ekValidation, "errMissingOutputContract",
+        "RoleSpec '" & roleId & "' with schemaVersion '1.1' requires 'outputContract'"))
+    )
+    return
+
   result = RoleLoadResult(
     ok: true,
     role: RoleSpec(
@@ -225,6 +246,7 @@ proc roleSpecFromJson*(node: JsonNode): RoleLoadResult =
       allowedTools: tools,
       temperature: tempVal,
       maxTokens: maxTokVal,
+      outputContract: outContract,
       meta: canonicalJson(metaObj)
     ),
     error: none(RuntimeError)
@@ -260,6 +282,8 @@ proc roleSpecToJson*(role: RoleSpec): JsonNode =
   obj["meta"] = if role.meta.isNil or role.meta.kind == JNull: newJObject() else: canonicalJson(role.meta)
   obj["model"] = %role.model
   obj["name"] = %role.name
+  if role.outputContract.isSome:
+    obj["outputContract"] = payloadContractToJson(role.outputContract.get())
   obj["schemaVersion"] = if role.schemaVersion.len > 0: %role.schemaVersion else: %CurrentSchemaVersion
   obj["systemPrompt"] = %role.systemPrompt
   if role.temperature >= 0.0:

@@ -1,6 +1,6 @@
 # Spécification normative — `nimgraph` v1
 
-Ce document est l'unique source de vérité normative pour le dépôt `nimgraph` (voir `AGENTS.md`). Tout module, test ou révision doit référencer les identifiants de clauses (`D`, `I`, `R`, `T`, `V`, `P`, `Q`, `M` et sections numérotées) définis ci-dessous.
+Ce document est l'unique source de vérité normative pour le dépôt `nimgraph` (voir `AGENTS.md`). Tout module, test ou révision doit référencer les identifiants de clauses (`D`, `I`, `R`, `T`, `V`, `P`, `Q`, `M` et sections numérotées) définis ci-dessous. Pour la Phase 2 (`M7`–`M10`), ce document est complété par `docs/SPEC2.md` et les ratifications consignées dans `docs/SPEC-ISSUES.md`.
 
 ---
 
@@ -23,7 +23,7 @@ Exclusions explicites de la version 1 :
 - interface graphique (GUI) ou TUI plein écran interactive (`ncurses`, serveur HTTP persistant, watcher de fichiers) ;
 - distribution multi-processus ou multi-hôtes.
 
-Les divergences entre le cadrage initial d'un SDK antérieur (`PLAN.md` / `docs/ARCHITECTURE.md`), `AGENTS.md` et le mandat `nimgraph` sont consignées dans `docs/SPEC-ISSUES.md` (`SI-1` à `SI-9`).
+Les divergences entre le rectificatif architectural initial d'un SDK antérieur (non conservé dans le dépôt), `AGENTS.md` et les exigences `nimgraph` sont consignées intégralement dans `docs/SPEC-ISSUES.md` (`SI-1` à `SI-16`).
 
 ---
 
@@ -192,7 +192,7 @@ Chaque motif est construit exclusivement par assemblage des constructions des se
 
 ## 11. Contrôle déclaratif, `ControlPolicy` et CLI (`P1`–`P6`)
 
-Cette section intègre et adapte le cadrage déclaratif de `PLAN.md` / `docs/ARCHITECTURE.md` pour `nimgraph` :
+Cette section intègre et adapte le cadrage déclaratif du contrôle (`ControlSpec`, `ControlPolicy`) défini pour `nimgraph` (cf. `SI-1` dans `docs/SPEC-ISSUES.md`) :
 - **P1 — Source unique de vérité (`ControlSpec`)** : les sous-commandes et options autorisées (`run`, `replay`, `validate`, `inspect`, `nodes`, `motifs`, `demo`, `--help`) sont déclarées une seule fois dans un `ControlSpec` qui génère validation, aide `--help` et routage.
 - **P2 — Modes d'incorporation (`ControlPolicy`)** : chaque capacité distingue les niveaux `cpStatic` (figé à la compilation), `cpFixed` (figé après construction), `cpBoundedDynamic` (paramètre modifiable dans des bornes explicites, ex. `--max-budget-eur <= 10.0`, `--width >= 20`) et `cpHostAttached` (fourni par l'hôte, ex. `LlmClient`, `ToolProvider`).
 - **P3 — Moindre privilège** : une capacité non déclarée ou interdite par `ControlPolicy` est absente de la surface exposée et refusée en mode fermé (code de sortie `2`).
@@ -260,7 +260,7 @@ Les contrats définis dans une section gelée ne sont jamais contournés durant 
 
 ## 14. Questions ouvertes et arbitrages (`SPEC 14`, `Q1`–`Q4`)
 
-En vertu du mandat `nimgraph` (`ORIGINAL_REQUEST.md` R1), les quatre questions ouvertes sont arbitrées pour la v1 et tracées dans `docs/SPEC-ISSUES.md` :
+Les quatre questions ouvertes sont arbitrées pour la v1 et consignées intégralement avec leur justification dans `docs/SPEC-ISSUES.md` (`SI-5` à `SI-8`, avec ratification explicite de `Q1` / `SI-5` au titre de `C3.4`) :
 - **Q1 (Conflits de slots concurrents et sélection de rôle)** : résolu via `ConflictPolicy` (`cpFailClosed` par défaut ou `cpNodeIdOrder` explicite) à la barrière de super-étape triée par `(NodeId, seqInNode)`, et sélection de rôle statique/déclarative via `ncRouter`.
 - **Q2 (Saturation des canaux)** : résolu par capacité bornée positive (`capacity > 0` pour `csQueue`, défaut 64) et échec fermé (`ekChannel`) à saturation, excepté `csLatest` qui écrase l'unique emplacement.
 - **Q3 (Mémoire inter-tours et projection CLI)** : résolu par stockage exclusif de l'état inter-tours dans les `Slot`s (`R31`) et projection CLI exclusivement alimentée par `InfoEvent` (`mkInfo`, `SPEC 5.4`) étiquetés par `InterlocutorId`.

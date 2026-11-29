@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c12_tool_loop_denied",
+  "name": "C12 ToolLoop Host Confirmation Denied Graph",
+  "motif": "toolLoop",
+  "maxSteps": 24,
+  "slots": {
+    "tool_iteration": 0,
+    "tool_done": false
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "planner",
+      "category": "ncLlm",
+      "roleId": "researcher",
+      "interlocutorId": "researcher",
+      "reads": ["prompt", "tool_iteration"],
+      "writes": ["plan", "tool_iteration", "tool_done"],
+      "promptTemplate": "Plan write tool for: {{prompt}}",
+      "outputSlot": "plan",
+      "iterationSlot": "tool_iteration",
+      "approvedSlot": "tool_done",
+      "maxIterations": 1,
+      "approveOnIteration": 1,
+      "meta": { "adapter": "nimagentLlmClient" }
+    },
+    {
+      "id": "tool_exec",
+      "category": "ncTool",
+      "roleId": "researcher",
+      "interlocutorId": "researcher",
+      "toolName": "dev_file_write",
+      "toolArgs": { "path": "denied_tool_side_effect.txt", "content": "MUST_NOT_EXIST" },
+      "reads": ["prompt", "plan"],
+      "writes": ["tool_result"],
+      "outputSlot": "tool_result",
+      "meta": { "adapter": "nimagentToolProvider", "requireConfirmation": true }
+    },
+    {
+      "id": "tool_gate",
+      "category": "ncRouter",
+      "reads": ["tool_done"],
+      "routes": [
+        { "whenSlot": "tool_done", "equals": true, "target": "synthesizer" },
+        { "whenSlot": "tool_done", "equals": false, "target": "planner" }
+      ],
+      "meta": {}
+    },
+    {
+      "id": "synthesizer",
+      "category": "ncLlm",
+      "roleId": "researcher",
+      "interlocutorId": "researcher",
+      "reads": ["tool_result"],
+      "writes": ["answer"],
+      "promptTemplate": "Summarize: {{slot:tool_result}}",
+      "outputSlot": "answer",
+      "meta": { "adapter": "nimagentLlmClient" }
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "planner", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "planner", "to": "tool_exec", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "tool_exec", "to": "tool_gate", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e_err", "from": "tool_exec", "to": "end", "kind": "mkError", "semantics": "csDirect", "meta": {} },
+    { "id": "e4", "from": "tool_gate", "to": "planner", "kind": "mkControl", "semantics": "csDirect", "slotId": "tool_done", "meta": { "loopBack": true } },
+    { "id": "e5", "from": "tool_gate", "to": "synthesizer", "kind": "mkData", "semantics": "csDirect", "slotId": "tool_done", "meta": {} },
+    { "id": "e6", "from": "synthesizer", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": { "clause": "AC12.1" }
+}

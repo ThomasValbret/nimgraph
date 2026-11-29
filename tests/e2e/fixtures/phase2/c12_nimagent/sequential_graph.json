@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c12_sequential_adapter",
+  "name": "C12 Sequential Adapter Graph",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "step_a",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Analyze offline adapter task: {{prompt}}",
+      "outputSlot": "slot_a",
+      "meta": { "adapter": "nimagentLlmClient" }
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "step_a", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    {
+      "id": "e2",
+      "from": "step_a",
+      "to": "end",
+      "kind": "mkControl",
+      "semantics": "csDirect",
+      "payloadContract": {
+        "root": {
+          "type": "object",
+          "required": {
+            "content": { "type": "string" },
+            "roleId": { "type": "string" }
+          }
+        },
+        "meta": { "semanticRole": "decision" }
+      },
+      "meta": {}
+    }
+  ],
+  "meta": { "clause": "C12" }
+}

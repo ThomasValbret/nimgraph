@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c8_builder_ref",
+  "name": "C8 Builder Canonical Reference",
+  "entryNode": "start",
+  "maxSteps": 16,
+  "conflictPolicy": "fail_closed",
+  "slots": [
+    { "id": "out_a", "slotType": "string", "required": false, "defaultValue": null, "conflictPolicy": null },
+    { "id": "prompt", "slotType": "string", "required": false, "defaultValue": "", "conflictPolicy": null }
+  ],
+  "channels": [
+    { "id": "ch_direct", "semantics": "direct", "capacity": 0, "allowedKinds": ["control", "data", "error"], "meta": {} }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "category": "start",
+      "factoryId": "core.start",
+      "roleId": "",
+      "toolName": "",
+      "interlocutorId": "",
+      "reads": [],
+      "writes": [],
+      "config": {},
+      "meta": {}
+    },
+    {
+      "id": "worker",
+      "category": "llm",
+      "factoryId": "role.llm",
+      "roleId": "architect",
+      "toolName": "",
+      "interlocutorId": "architect",
+      "reads": ["prompt"],
+      "writes": ["out_a"],
+      "config": {
+        "outputSlot": "out_a",
+        "promptTemplate": "Analyze: {{prompt}}"
+      },
+      "payloadContract": {
+        "type": "object",
+        "required": {
+          "content": { "type": "string" }
+        }
+      },
+      "meta": {}
+    },
+    {
+      "id": "end",
+      "category": "end",
+      "factoryId": "core.end",
+      "roleId": "",
+      "toolName": "",
+      "interlocutorId": "",
+      "reads": [],
+      "writes": [],
+      "config": {},
+      "meta": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "start",
+      "toNode": "worker",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "slotId": null,
+      "isErrorEdge": false,
+      "meta": {}
+    },
+    {
+      "id": "e2",
+      "fromNode": "worker",
+      "toNode": "end",
+      "kind": "data",
+      "channelId": "ch_direct",
+      "slotId": "out_a",
+      "isErrorEdge": false,
+      "payloadContract": {
+        "type": "object",
+        "required": {
+          "content": { "type": "string" }
+        }
+      },
+      "meta": {}
+    }
+  ],
+  "meta": {}
+}

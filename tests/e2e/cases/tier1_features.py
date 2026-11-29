@@ -137,7 +137,7 @@ def t1_sch_01_emit_trace_schema(cfg: TargetConfig) -> None:
         assert res.returncode == 0, res.stderr
         assert tpath.is_file(), "Trace file was not written"
         trace = load_json(tpath)
-        assert trace.get("schemaVersion") == "1.0"
+        assert trace.get("schemaVersion") == "1.1"
         assert isinstance(trace.get("events"), list) and len(trace["events"]) >= 1
 
 
@@ -152,7 +152,7 @@ def t1_sch_02_emit_checkpoint_schema(cfg: TargetConfig) -> None:
         assert res.returncode == 0, res.stderr
         assert cpath.is_file(), "Checkpoint file was not written"
         ckpt = load_json(cpath)
-        assert ckpt.get("schemaVersion") == "1.0"
+        assert ckpt.get("schemaVersion") == "1.1"
         assert "state" in ckpt and isinstance(ckpt.get("completedNodes"), list)
 
 
@@ -182,8 +182,8 @@ def t1_sch_04_inspect_trace_and_checkpoint(cfg: TargetConfig) -> None:
         assert run_res.returncode == 0, run_res.stderr
         ti = run_cli(cfg.primary_cmd, ["inspect", str(tpath)], cwd=ws)
         ci = run_cli(cfg.primary_cmd, ["inspect", str(cpath)], cwd=ws)
-        assert ti.returncode == 0 and "trace" in ti.stdout.lower() and "1.0" in ti.stdout
-        assert ci.returncode == 0 and "checkpoint" in ci.stdout.lower() and "1.0" in ci.stdout
+        assert ti.returncode == 0 and "trace" in ti.stdout.lower() and "1.1" in ti.stdout
+        assert ci.returncode == 0 and "checkpoint" in ci.stdout.lower() and "1.1" in ci.stdout
 
 
 def t1_sch_05_deterministic_trace_generation(cfg: TargetConfig) -> None:
@@ -749,8 +749,8 @@ def get_cases() -> list[TestCase]:
         TestCase("T1-CLI-03", 1, "CLI Surface", "nodes lists closed NodeCategories and 17 tools", t1_cli_03_nodes_discovery),
         TestCase("T1-CLI-04", 1, "CLI Surface", "motifs lists all 8 motifs", t1_cli_04_motifs_discovery),
         TestCase("T1-CLI-05", 1, "CLI Surface", "validate & inspect happy path", t1_cli_05_validate_inspect_happy),
-        TestCase("T1-SCH-01", 1, "Schemas & Replay", "run emits TraceFile with schemaVersion 1.0", t1_sch_01_emit_trace_schema),
-        TestCase("T1-SCH-02", 1, "Schemas & Replay", "run emits Checkpoint with schemaVersion 1.0", t1_sch_02_emit_checkpoint_schema),
+        TestCase("T1-SCH-01", 1, "Schemas & Replay", "run emits TraceFile with schemaVersion 1.1", t1_sch_01_emit_trace_schema),
+        TestCase("T1-SCH-02", 1, "Schemas & Replay", "run emits Checkpoint with schemaVersion 1.1", t1_sch_02_emit_checkpoint_schema),
         TestCase("T1-SCH-03", 1, "Schemas & Replay", "replay reproduces trace output offline", t1_sch_03_replay_reproduces_output),
         TestCase("T1-SCH-04", 1, "Schemas & Replay", "inspect works on TraceFile and Checkpoint", t1_sch_04_inspect_trace_and_checkpoint),
         TestCase("T1-SCH-05", 1, "Schemas & Replay", "Deterministic trace generation (R12)", t1_sch_05_deterministic_trace_generation),

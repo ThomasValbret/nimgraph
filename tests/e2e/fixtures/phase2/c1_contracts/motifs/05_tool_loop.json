@@ -1,0 +1,565 @@
+{
+  "edges": [
+    {
+      "from": "start",
+      "id": "e1",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "planner"
+    },
+    {
+      "from": "planner",
+      "id": "e2",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "tool_call"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "researcher"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "tool_exec"
+    },
+    {
+      "from": "tool_exec",
+      "id": "e3",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "tool_result"
+        },
+        "root": {
+          "optional": {
+            "durationMs": {
+              "max": 3600000,
+              "min": 0,
+              "type": "number"
+            }
+          },
+          "required": {
+            "data": {
+              "type": "object"
+            },
+            "error": {
+              "type": "string"
+            },
+            "meta": {
+              "type": "object"
+            },
+            "ok": {
+              "type": "bool"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "tool_gate"
+    },
+    {
+      "from": "tool_gate",
+      "id": "e4",
+      "kind": "mkControl",
+      "meta": {
+        "loopBack": true
+      },
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "tool_result"
+        },
+        "root": {
+          "optional": {
+            "durationMs": {
+              "max": 3600000,
+              "min": 0,
+              "type": "number"
+            }
+          },
+          "required": {
+            "data": {
+              "type": "object"
+            },
+            "error": {
+              "type": "string"
+            },
+            "meta": {
+              "type": "object"
+            },
+            "ok": {
+              "type": "bool"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "tool_done",
+      "to": "planner"
+    },
+    {
+      "from": "tool_gate",
+      "id": "e5",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "tool_result"
+        },
+        "root": {
+          "optional": {
+            "durationMs": {
+              "max": 3600000,
+              "min": 0,
+              "type": "number"
+            }
+          },
+          "required": {
+            "data": {
+              "type": "object"
+            },
+            "error": {
+              "type": "string"
+            },
+            "meta": {
+              "type": "object"
+            },
+            "ok": {
+              "type": "bool"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "tool_done",
+      "to": "synthesizer"
+    },
+    {
+      "from": "synthesizer",
+      "id": "e6",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "researcher"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "end"
+    }
+  ],
+  "id": "spec_05_tool_loop",
+  "maxSteps": 24,
+  "meta": {},
+  "motif": "toolLoop",
+  "name": "SPEC 10.5 \u2014 ToolLoop Bounded LLM-Tool Motif",
+  "nodes": [
+    {
+      "category": "ncStart",
+      "id": "start",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "approveOnIteration": 1,
+      "approvedSlot": "tool_done",
+      "category": "ncLlm",
+      "id": "planner",
+      "interlocutorId": "researcher",
+      "iterationSlot": "tool_iteration",
+      "maxIterations": 1,
+      "meta": {},
+      "outputSlot": "plan",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "tool_call"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "researcher"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Formule un plan de recherche documentaire court pour : {{prompt}}",
+      "reads": [
+        "prompt",
+        "tool_iteration"
+      ],
+      "roleId": "researcher",
+      "writes": [
+        "plan",
+        "tool_iteration",
+        "tool_done"
+      ]
+    },
+    {
+      "category": "ncTool",
+      "id": "tool_exec",
+      "interlocutorId": "researcher",
+      "meta": {},
+      "outputSlot": "tool_result",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "tool_result"
+        },
+        "root": {
+          "optional": {
+            "durationMs": {
+              "max": 3600000,
+              "min": 0,
+              "type": "number"
+            }
+          },
+          "required": {
+            "data": {
+              "type": "object"
+            },
+            "error": {
+              "type": "string"
+            },
+            "meta": {
+              "type": "object"
+            },
+            "ok": {
+              "type": "bool"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "prompt",
+        "plan"
+      ],
+      "roleId": "researcher",
+      "toolArgs": {
+        "limit": 3,
+        "path": "docs",
+        "query": "csBarrier"
+      },
+      "toolName": "doc_search",
+      "writes": [
+        "tool_result"
+      ]
+    },
+    {
+      "category": "ncRouter",
+      "id": "tool_gate",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "tool_result"
+        },
+        "root": {
+          "optional": {
+            "durationMs": {
+              "max": 3600000,
+              "min": 0,
+              "type": "number"
+            }
+          },
+          "required": {
+            "data": {
+              "type": "object"
+            },
+            "error": {
+              "type": "string"
+            },
+            "meta": {
+              "type": "object"
+            },
+            "ok": {
+              "type": "bool"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "tool_done"
+      ],
+      "routes": [
+        {
+          "equals": true,
+          "target": "synthesizer",
+          "whenSlot": "tool_done"
+        },
+        {
+          "equals": false,
+          "target": "planner",
+          "whenSlot": "tool_done"
+        }
+      ]
+    },
+    {
+      "category": "ncLlm",
+      "id": "synthesizer",
+      "interlocutorId": "researcher",
+      "meta": {},
+      "outputSlot": "answer",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "researcher"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Synth\u00e9tise en 2 phrases les r\u00e9sultats trouv\u00e9s dans la doc : {{slot:tool_result}}",
+      "reads": [
+        "tool_result"
+      ],
+      "roleId": "researcher",
+      "writes": [
+        "answer"
+      ]
+    },
+    {
+      "category": "ncEnd",
+      "id": "end",
+      "meta": {}
+    }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "tool_done": false,
+    "tool_iteration": 0
+  }
+}

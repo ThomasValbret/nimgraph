@@ -1,0 +1,2 @@
+{"eventType":"run_start","runId":"r_ok","schemaVersion":"1.1","seq":1,"step":0,"timestampMs":1}
+{"eventType":"run_end","runId":"r_ok","schemaVersion":"1.1","seq":2,"step":1,"status":"completed","timestampMs":2}

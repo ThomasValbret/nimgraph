@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Suite de tests hors-ligne des clients LLM, secrets .keys et garde budgétaire (T1, T4, T5, T9, I1, I2, R2, R9, R12, R28, R36, R37).
 import std/[unittest, json, options, strutils, os, math]
 import llm/llm

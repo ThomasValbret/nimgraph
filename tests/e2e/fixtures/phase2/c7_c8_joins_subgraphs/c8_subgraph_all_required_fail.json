@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c8_subgraph_all_required_fail",
+  "name": "C8 failing subgraph under all_required without error edge",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "slots": {
+    "parent_guard": "clean_parent_state",
+    "ok_out": null,
+    "merged_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "ok_branch",
+      "category": "ncTool",
+      "toolName": "dev_file_list",
+      "toolArgs": { "path": "." },
+      "outputSlot": "ok_out",
+      "writes": ["ok_out"],
+      "meta": {}
+    },
+    {
+      "id": "sub_fail",
+      "category": "ncSubgraph",
+      "reads": [],
+      "writes": [],
+      "config": {
+        "subgraphId": "sub_req_fail",
+        "reads": [],
+        "writes": [],
+        "joinPolicy": "all_required",
+        "allowBudgetOverrun": false,
+        "graph": {
+          "schemaVersion": "1.1",
+          "id": "sub_req_fail_graph",
+          "name": "Failing Required Subgraph",
+          "maxSteps": 16,
+          "slots": {
+            "child_err": null
+          },
+          "nodes": [
+            { "id": "cs", "category": "ncStart", "meta": {} },
+            {
+              "id": "cfail",
+              "category": "ncTool",
+              "toolName": "dev_file_read",
+              "toolArgs": { "path": "missing_req_sub.txt" },
+              "outputSlot": "child_err",
+              "meta": {}
+            },
+            { "id": "ce", "category": "ncEnd", "meta": {} }
+          ],
+          "edges": [
+            { "id": "ce1", "from": "cs", "to": "cfail", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+            { "id": "ce2", "from": "cfail", "to": "ce", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+          ],
+          "meta": {}
+        }
+      },
+      "meta": {}
+    },
+    {
+      "id": "merge_node",
+      "category": "ncMerge",
+      "reads": ["ok_out"],
+      "writes": ["merged_out"],
+      "config": {
+        "joinPolicy": "all_required",
+        "mergeMode": "object",
+        "outputSlot": "merged_out"
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e_s_ok", "from": "start", "to": "ok_branch", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_sub", "from": "start", "to": "sub_fail", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_ok_m", "from": "ok_branch", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_sub_m", "from": "sub_fail", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_m_e", "from": "merge_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

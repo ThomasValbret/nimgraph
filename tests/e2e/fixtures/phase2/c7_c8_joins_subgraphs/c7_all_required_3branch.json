@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c7_all_required_3branch",
+  "name": "C7 all_required 3-branch merge",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "slots": {
+    "out_1": null,
+    "out_2": null,
+    "out_3": null,
+    "merged_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "b1",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Branch 1: {{prompt}}",
+      "outputSlot": "out_1",
+      "writes": ["out_1"],
+      "meta": {}
+    },
+    {
+      "id": "b2",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Branch 2: {{prompt}}",
+      "outputSlot": "out_2",
+      "writes": ["out_2"],
+      "meta": {}
+    },
+    {
+      "id": "b3",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Branch 3: {{prompt}}",
+      "outputSlot": "out_3",
+      "writes": ["out_3"],
+      "meta": {}
+    },
+    {
+      "id": "merge_node",
+      "category": "ncMerge",
+      "reads": ["out_1", "out_2", "out_3"],
+      "writes": ["merged_out"],
+      "config": {
+        "joinPolicy": "all_required",
+        "mergeMode": "object",
+        "outputSlot": "merged_out"
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e_s_1", "from": "start", "to": "b1", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_2", "from": "start", "to": "b2", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_3", "from": "start", "to": "b3", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_1_m", "from": "b1", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_2_m", "from": "b2", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_3_m", "from": "b3", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_m_e", "from": "merge_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

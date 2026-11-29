@@ -1,9 +1,9 @@
 ## Routeur principal de la CLI `orch` / `nimgraph` (P1-P6, R3, R28, R37, R38).
 import std/[options, os, strutils]
 import ../llm/keys
-import ./[control, runner]
+import ./[control, runner, commands_cli, replay_cli]
 
-export control, runner
+export control, runner, commands_cli, replay_cli
 
 proc preScanWorkspaceAndKeys(spec: ControlSpec, args: seq[string]): tuple[workspaces: seq[string], keysPaths: seq[string]] =
   var workspaces: seq[string] = @[]
@@ -71,16 +71,18 @@ proc cliExecute*(args: seq[string], policy: ControlPolicy = defaultControlPolicy
   let parsed = parseCliArgs(spec, args)
 
   if not parsed.ok:
-    return CliExecResult(
+    result = CliExecResult(
       exitCode: parsed.exitCode,
       stderrText: redactSecrets(parsed.error, secrets)
     )
+    return
 
   if parsed.showHelp:
-    return CliExecResult(
+    result = CliExecResult(
       exitCode: 0,
       stdoutText: renderHelp(spec, parsed.helpTarget)
     )
+    return
 
   let jsonOut = getFlagBool(parsed, "--json", false)
   let effNoColorEnv = if noColorEnv.len > 0: noColorEnv else: getEnv("NO_COLOR", "")
@@ -117,6 +119,8 @@ proc cliExecute*(args: seq[string], policy: ControlPolicy = defaultControlPolicy
     )
   of "run":
     res = executeRunCommand(parsed, policy, noColorEnv = effNoColorEnv, extraSecrets = secrets)
+  of "resume":
+    res = executeResumeCommand(parsed, policy, noColorEnv = effNoColorEnv, extraSecrets = secrets)
   of "demo":
     res = executeDemoCommand(parsed, policy, noColorEnv = effNoColorEnv, extraSecrets = secrets)
   else:

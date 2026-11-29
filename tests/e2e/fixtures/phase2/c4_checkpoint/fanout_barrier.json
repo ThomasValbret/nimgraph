@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c4_fanout_barrier",
+  "name": "C4 Multi-Step FanOut with csBarrier and csQueue",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "slots": {
+    "prompt": "Evaluate barrier and queue checkpointing",
+    "branch_a": null,
+    "branch_b_pre": null,
+    "branch_b": null,
+    "branch_q_pre": null,
+    "branch_q": null,
+    "merged_branches": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "worker_a",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Fast branch A: {{prompt}}",
+      "outputSlot": "branch_a",
+      "meta": {}
+    },
+    {
+      "id": "worker_b_pre",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Prep branch B: {{prompt}}",
+      "outputSlot": "branch_b_pre",
+      "meta": {}
+    },
+    {
+      "id": "worker_b",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Slow branch B: {{slot:branch_b_pre}}",
+      "outputSlot": "branch_b",
+      "meta": {}
+    },
+    {
+      "id": "worker_q_pre",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Prep queue Q: {{prompt}}",
+      "outputSlot": "branch_q_pre",
+      "meta": {}
+    },
+    {
+      "id": "worker_q",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Queued branch Q: {{slot:branch_q_pre}}",
+      "outputSlot": "branch_q",
+      "meta": {}
+    },
+    {
+      "id": "barrier_merge",
+      "category": "ncMerge",
+      "outputSlot": "merged_branches",
+      "config": { "joinPolicy": "all_required" },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "worker_a", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "worker_b_pre", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "start", "to": "worker_q_pre", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "worker_a", "to": "barrier_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "worker_b_pre", "to": "worker_b", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e6", "from": "worker_b", "to": "barrier_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e7", "from": "worker_q_pre", "to": "worker_q", "kind": "mkData", "semantics": "csQueue", "meta": {} },
+    { "id": "e8", "from": "worker_q", "to": "barrier_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e9", "from": "barrier_merge", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

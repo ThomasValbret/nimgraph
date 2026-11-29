@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c7_queue_bounded_ok",
+  "name": "C7 csQueue bounded wait drain",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "channels": [
+    { "id": "ch_bc", "semantics": "broadcast", "capacity": 8, "allowedKinds": ["control", "data"] },
+    { "id": "ch_q", "semantics": "queue", "capacity": 1, "queueWaitMs": 5000, "allowedKinds": ["control", "data"] },
+    { "id": "ch_dir", "semantics": "direct", "capacity": 8, "allowedKinds": ["control", "data"] }
+  ],
+  "slots": {
+    "p1_out": null,
+    "p2_out": null,
+    "merged_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "p1",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Producer 1: {{prompt}}",
+      "outputSlot": "p1_out",
+      "writes": ["p1_out"],
+      "meta": {}
+    },
+    {
+      "id": "p2",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Producer 2: {{prompt}}",
+      "outputSlot": "p2_out",
+      "writes": ["p2_out"],
+      "meta": {}
+    },
+    {
+      "id": "consumer",
+      "category": "ncMerge",
+      "reads": ["p1_out", "p2_out"],
+      "writes": ["merged_out"],
+      "config": {
+        "joinPolicy": "all_required",
+        "mergeMode": "object",
+        "outputSlot": "merged_out"
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e_s_1", "fromNode": "start", "toNode": "p1", "kind": "control", "channelId": "ch_bc", "meta": {} },
+    { "id": "e_s_2", "fromNode": "start", "toNode": "p2", "kind": "control", "channelId": "ch_bc", "meta": {} },
+    { "id": "e_1_c", "fromNode": "p1", "toNode": "consumer", "kind": "data", "channelId": "ch_q", "meta": {} },
+    { "id": "e_2_c", "fromNode": "p2", "toNode": "consumer", "kind": "data", "channelId": "ch_q", "meta": {} },
+    { "id": "e_c_e", "fromNode": "consumer", "toNode": "end", "kind": "control", "channelId": "ch_dir", "meta": {} }
+  ],
+  "meta": {}
+}

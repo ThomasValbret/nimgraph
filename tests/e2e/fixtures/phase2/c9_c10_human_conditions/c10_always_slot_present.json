@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c10_always_slot_present",
+  "name": "C10 ecAlways and ecSlotPresent",
+  "motif": "router",
+  "maxSteps": 16,
+  "slots": [
+    { "id": "prompt", "slotType": "string", "required": false, "defaultValue": "" },
+    { "id": "target_slot", "slotType": "string", "required": false, "defaultValue": null },
+    { "id": "route_out", "slotType": "any", "required": false, "defaultValue": null }
+  ],
+  "channels": [
+    {
+      "id": "ch_direct",
+      "semantics": "direct",
+      "capacity": 0,
+      "allowedKinds": ["control", "data", "error"],
+      "meta": {}
+    }
+  ],
+  "nodes": [
+    { "id": "start", "category": "start", "meta": {} },
+    { "id": "gate", "category": "router", "reads": ["target_slot"], "meta": {} },
+    {
+      "id": "write_present",
+      "category": "tool",
+      "toolName": "dev_file_write",
+      "toolArgs": { "path": "present.txt", "content": "slot={{slot:target_slot}}" },
+      "writes": ["route_out"],
+      "outputSlot": "route_out",
+      "meta": {}
+    },
+    {
+      "id": "write_fallback",
+      "category": "tool",
+      "toolName": "dev_file_write",
+      "toolArgs": { "path": "fallback.txt", "content": "always_fallback" },
+      "writes": ["route_out"],
+      "outputSlot": "route_out",
+      "meta": {}
+    },
+    { "id": "end", "category": "end", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e0", "from": "start", "to": "gate", "kind": "control", "channelId": "ch_direct", "meta": {} },
+    {
+      "id": "e_1_present",
+      "from": "gate",
+      "to": "write_present",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "condition": { "kind": "slotPresent", "slotId": "target_slot" },
+      "meta": {}
+    },
+    {
+      "id": "e_2_always",
+      "from": "gate",
+      "to": "write_fallback",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "condition": { "kind": "always" },
+      "meta": {}
+    },
+    { "id": "e_end_1", "from": "write_present", "to": "end", "kind": "control", "channelId": "ch_direct", "meta": {} },
+    { "id": "e_end_2", "from": "write_fallback", "to": "end", "kind": "control", "channelId": "ch_direct", "meta": {} }
+  ],
+  "meta": {}
+}

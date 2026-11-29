@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c7_first_success_4branch",
+  "name": "C7 first_success 4-branch diamond",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "slots": {
+    "fast_out": null,
+    "slow2_out": null,
+    "slow3_out": null,
+    "slow4_out": null,
+    "merged_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "fast_1",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Fast branch: {{prompt}}",
+      "outputSlot": "fast_out",
+      "writes": ["fast_out"],
+      "meta": {}
+    },
+    { "id": "slow_2a", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "slow2_out", "meta": {} },
+    { "id": "slow_2b", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "slow2_out", "meta": {} },
+    { "id": "slow_2c", "category": "ncLlm", "roleId": "developer", "interlocutorId": "developer", "promptTemplate": "Slow 2: {{prompt}}", "outputSlot": "slow2_out", "writes": ["slow2_out"], "meta": {} },
+    { "id": "slow_3a", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "slow3_out", "meta": {} },
+    { "id": "slow_3b", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "slow3_out", "meta": {} },
+    { "id": "slow_3c", "category": "ncLlm", "roleId": "reviewer", "interlocutorId": "reviewer", "promptTemplate": "Slow 3: {{prompt}}", "outputSlot": "slow3_out", "writes": ["slow3_out"], "meta": {} },
+    { "id": "slow_4a", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "slow4_out", "meta": {} },
+    { "id": "slow_4b", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "slow4_out", "meta": {} },
+    { "id": "slow_4c", "category": "ncLlm", "roleId": "moderator", "interlocutorId": "moderator", "promptTemplate": "Slow 4: {{prompt}}", "outputSlot": "slow4_out", "writes": ["slow4_out"], "meta": {} },
+    {
+      "id": "merge_node",
+      "category": "ncMerge",
+      "writes": ["merged_out"],
+      "config": {
+        "joinPolicy": "first_success",
+        "mergeMode": "object",
+        "outputSlot": "merged_out"
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e_s_f1", "from": "start", "to": "fast_1", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_s2", "from": "start", "to": "slow_2a", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_s3", "from": "start", "to": "slow_3a", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_s4", "from": "start", "to": "slow_4a", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_2ab", "from": "slow_2a", "to": "slow_2b", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_2bc", "from": "slow_2b", "to": "slow_2c", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_3ab", "from": "slow_3a", "to": "slow_3b", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_3bc", "from": "slow_3b", "to": "slow_3c", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_4ab", "from": "slow_4a", "to": "slow_4b", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_4bc", "from": "slow_4b", "to": "slow_4c", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_f1_m", "from": "fast_1", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_s2_m", "from": "slow_2c", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_s3_m", "from": "slow_3c", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_s4_m", "from": "slow_4c", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_m_e", "from": "merge_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

@@ -1,0 +1,41 @@
+{
+  "flags": {
+    "store": ["--store-dir", "--store"],
+    "run_id": ["--run-id"],
+    "ttl": ["--lease-ttl-ms", "--lease-ttl"],
+    "resume": ["--resume", "--resume-from"],
+    "events": ["--events", "--event-sink", "--ndjson"],
+    "human": ["--human-input", "--human-response"],
+    "fault": ["--fault-inject", "--test-fault"],
+    "clock": ["--clock-offset-ms", "--clock-advance-ms"],
+    "nim": ["--nimagent-mock", "--nimagent-adapter", "--adapter"]
+  },
+  "cases": [
+    ["T3-P2-01", 3, "Pairwise", "C1+C2: contract fail releases active lease cleanly", "t3_01"],
+    ["T3-P2-02", 3, "Pairwise", "C1+C7: quorum(2) filters contract-violating branch", "t3_02"],
+    ["T3-P2-03", 3, "Pairwise", "C1+C9: ncHuman contracted output into ncLlm replay", "t3_03"],
+    ["T3-P2-04", 3, "Pairwise", "C1+C10: payloadContract precedes typed EdgeCondition router", "t3_04"],
+    ["T3-P2-05", 3, "Pairwise", "C2+C4: lease TTL expiry resume increments epoch & rejects stale", "t3_05"],
+    ["T3-P2-06", 3, "Pairwise", "C2+C5: lease collision triggers releaseBeforeSend once", "t3_06"],
+    ["T3-P2-07", 3, "Pairwise", "C2+C6: lease acquire/collision/expiry/stale in NDJSON", "t3_07"],
+    ["T3-P2-08", 3, "Pairwise", "C4+C5: J03 timeout markUnknown & resume without double charge", "t3_08"],
+    ["T3-P2-09", 3, "Pairwise", "C4+C6: interrupted + resumed NDJSON continuity parity", "t3_09"],
+    ["T3-P2-10", 3, "Pairwise", "C4+C9: ncHuman pause + post-barrier 2-stage resume parity", "t3_10"],
+    ["T3-P2-11", 3, "Pairwise", "C5+C6: concurrent budget cap & accounting events in NDJSON", "t3_11"],
+    ["T3-P2-12", 3, "Pairwise", "C5+C8: ncSubgraph nested AccountingScope overrun guard", "t3_12"],
+    ["T3-P2-13", 3, "Pairwise", "C6+C7: 4-branch first_success cancel receipts & late reject", "t3_13"],
+    ["T3-P2-14", 3, "Pairwise", "C7+C8: parent first_success isolates failing subgraph", "t3_14"],
+    ["T3-P2-15", 3, "Pairwise", "C8+C4: mid-subgraph checkpoint capture & clean resume", "t3_15"],
+    ["T3-P2-16", 3, "Pairwise", "C9+C6: ncHuman pause/reject/confirm/resume in NDJSON", "t3_16"],
+    ["T3-P2-17", 3, "Pairwise", "C10+C-VER-1: v1.0 router & v1.1 typed condition parity", "t3_17"],
+    ["T3-P2-18", 3, "Pairwise", "C12+C5+C6: nimagent toolLoop accounting & NDJSON parity", "t3_18"],
+    ["T4-P2-01", 4, "Scenario", "Contracted Architecture Debate with Quorum(3), NDJSON & Replay", "t4_01"],
+    ["T4-P2-02", 4, "Scenario", "Crash-Safe PR5 Concurrent Worker Pipeline", "t4_02"],
+    ["T4-P2-03", 4, "Scenario", "Human-in-the-Loop Release Approval Pipeline", "t4_03"],
+    ["T4-P2-04", 4, "Scenario", "J03 External-Effect Unknown-Outcome Recovery Workflow", "t4_04"],
+    ["T4-P2-05", 4, "Scenario", "Multi-Subgraph Research & SQL Audit with Nested Budgets", "t4_05"],
+    ["T4-P2-06", 4, "Scenario", "Legacy 1.0 to 1.1 Migration & Asymmetric Rejection Guard", "t4_06"],
+    ["T4-P2-07", 4, "Scenario", "Offline CI Self-Qualification & Module Hygiene", "t4_07"],
+    ["T4-P2-08", 4, "Scenario", "nimagent Adapter End-to-End toolLoop & Budget Parity", "t4_08"]
+  ]
+}

@@ -1,0 +1,567 @@
+{
+  "edges": [
+    {
+      "from": "start",
+      "id": "e1",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "producer"
+    },
+    {
+      "from": "producer",
+      "id": "e2",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "draft"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "developer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "critic"
+    },
+    {
+      "from": "critic",
+      "id": "e3",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "loop_gate"
+    },
+    {
+      "from": "loop_gate",
+      "id": "e4",
+      "kind": "mkControl",
+      "meta": {
+        "loopBack": true
+      },
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "approved",
+      "to": "producer"
+    },
+    {
+      "from": "loop_gate",
+      "id": "e5",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "approved",
+      "to": "end"
+    }
+  ],
+  "id": "spec_04_critique_loop",
+  "maxSteps": 24,
+  "meta": {},
+  "motif": "critiqueLoop",
+  "name": "SPEC 10.4 \u2014 CritiqueLoop Bounded Refinement Motif",
+  "nodes": [
+    {
+      "category": "ncStart",
+      "id": "start",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "category": "ncLlm",
+      "id": "producer",
+      "interlocutorId": "developer",
+      "meta": {},
+      "outputSlot": "draft",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "draft"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "developer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "R\u00e9dige ou affine une proposition pour : {{prompt}} (critique pr\u00e9c\u00e9dente : {{slot:critique}})",
+      "reads": [
+        "prompt",
+        "critique"
+      ],
+      "roleId": "developer",
+      "writes": [
+        "draft"
+      ]
+    },
+    {
+      "approveOnIteration": 2,
+      "approvedSlot": "approved",
+      "category": "ncLlm",
+      "id": "critic",
+      "interlocutorId": "reviewer",
+      "iterationSlot": "iteration",
+      "maxIterations": 2,
+      "meta": {},
+      "outputSlot": "critique",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Critique de mani\u00e8re constructive cette proposition : {{slot:draft}}",
+      "reads": [
+        "draft",
+        "iteration"
+      ],
+      "roleId": "reviewer",
+      "writes": [
+        "critique",
+        "iteration",
+        "approved"
+      ]
+    },
+    {
+      "category": "ncRouter",
+      "id": "loop_gate",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "approved"
+      ],
+      "routes": [
+        {
+          "equals": true,
+          "target": "end",
+          "whenSlot": "approved"
+        },
+        {
+          "equals": false,
+          "target": "producer",
+          "whenSlot": "approved"
+        }
+      ]
+    },
+    {
+      "category": "ncEnd",
+      "id": "end",
+      "meta": {}
+    }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "approved": false,
+    "critique": "",
+    "iteration": 0
+  }
+}

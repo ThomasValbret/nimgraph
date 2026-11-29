@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.1",
+  "id": "reviewer",
+  "name": "Reviewer",
+  "interlocutorId": "reviewer",
+  "color": "yellow",
+  "systemPrompt": "Provide deterministic risk and test review.",
+  "model": "mock-model",
+  "allowedTools": [],
+  "outputContract": {
+    "type": "object",
+    "required": {
+      "content": { "type": "string" },
+      "roleId": { "type": "string" }
+    },
+    "optional": {
+      "finishReason": { "type": "string" },
+      "model": { "type": "string" },
+      "slot": { "type": "string" },
+      "toolCalls": { "type": "array" }
+    }
+  },
+  "meta": {}
+}

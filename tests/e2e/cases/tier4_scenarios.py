@@ -66,7 +66,7 @@ def t4_01_architecture_review_panel(cfg: TargetConfig) -> None:
         )
 
         insp_res = run_cli(cfg.primary_cmd, ["inspect", str(trace_path)], cwd=ws_p)
-        assert insp_res.returncode == 0 and "1.0" in insp_res.stdout and "trace" in insp_res.stdout.lower()
+        assert insp_res.returncode == 0 and "1.1" in insp_res.stdout and "trace" in insp_res.stdout.lower()
 
         rep_res = run_cli(
             cfg.primary_cmd,
@@ -258,7 +258,7 @@ def t4_04_offline_research_to_spec_synthesis(cfg: TargetConfig) -> None:
         assert res.returncode == 0, res.stderr
         assert_juxtaposed_layout(res.stdout, max_width=110, expected_interlocutors=["researcher", "architect"], require_color=True)
         ckpt = load_json(cpath)
-        assert ckpt["schemaVersion"] == "1.0" and "final_synthesis" in ckpt["state"]["slots"]
+        assert ckpt["schemaVersion"] == "1.1" and "final_synthesis" in ckpt["state"]["slots"]
         insp = run_cli(cfg.primary_cmd, ["inspect", str(cpath)], cwd=ws_p)
         assert insp.returncode == 0 and "checkpoint" in insp.stdout.lower()
 

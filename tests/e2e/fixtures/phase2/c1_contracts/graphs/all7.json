@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c1_all7",
+  "name": "C1 All 7 Constraints",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": [
+    {"id": "prompt", "slotType": "string", "defaultValue": "audit"},
+    {"id": "out_slot", "slotType": "string"}
+  ],
+  "channels": [{"id": "ch", "semantics": "direct"}],
+  "nodes": [
+    {
+      "id": "start",
+      "category": "start",
+      "payloadContract": {"type": "object", "optional": {"note": {"type": "string"}}}
+    },
+    {
+      "id": "prod",
+      "category": "llm",
+      "roleId": "architect",
+      "writes": ["out_slot"],
+      "config": {"outputSlot": "out_slot", "promptTemplate": "{{prompt}}"},
+      "payloadContract": {
+        "meta": {"clause": "C1.1"},
+        "root": {
+          "type": "object",
+          "required": {
+            "content": {"type": "string"},
+            "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+            "model": {"type": "string"},
+            "roleId": {"type": "string", "enum": ["architect"]},
+            "slot": {"type": "string"},
+            "toolCalls": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": {
+                  "id": {"type": "string"},
+                  "name": {"type": "string"},
+                  "arguments": {
+                    "type": "object",
+                    "required": {
+                      "category": {"type": "string", "enum": ["perf", "security"]},
+                      "score": {"type": "int", "min": 0, "max": 100},
+                      "tags": {"type": "array", "items": {"type": "string"}}
+                    },
+                    "optional": {
+                      "note": {"type": "string"},
+                      "ratio": {"type": "number", "min": 0.0, "max": 1.0}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "optional": {"round": {"type": "int", "min": 0, "max": 10}}
+        }
+      }
+    },
+    {"id": "end", "category": "end"}
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "start",
+      "toNode": "prod",
+      "kind": "control",
+      "channelId": "ch",
+      "payloadContract": {"type": "object", "optional": {"note": {"type": "string"}}}
+    },
+    {
+      "id": "e2",
+      "fromNode": "prod",
+      "toNode": "end",
+      "kind": "data",
+      "channelId": "ch",
+      "payloadContract": {
+        "meta": {"clause": "C1.1"},
+        "root": {
+          "type": "object",
+          "required": {
+            "content": {"type": "string"},
+            "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+            "model": {"type": "string"},
+            "roleId": {"type": "string", "enum": ["architect"]},
+            "slot": {"type": "string"},
+            "toolCalls": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": {
+                  "id": {"type": "string"},
+                  "name": {"type": "string"},
+                  "arguments": {
+                    "type": "object",
+                    "required": {
+                      "category": {"type": "string", "enum": ["perf", "security"]},
+                      "score": {"type": "int", "min": 0, "max": 100},
+                      "tags": {"type": "array", "items": {"type": "string"}}
+                    },
+                    "optional": {
+                      "note": {"type": "string"},
+                      "ratio": {"type": "number", "min": 0.0, "max": 1.0}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "optional": {"round": {"type": "int", "min": 0, "max": 10}}
+        }
+      }
+    }
+  ],
+  "meta": {}
+}

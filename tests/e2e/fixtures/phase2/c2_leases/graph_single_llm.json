@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c2_single_llm",
+  "name": "C2 Lease Single LLM Graph",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {
+    "topic": "Verify atomic lease lifecycle"
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "arch_llm",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Lease check: {{prompt}}",
+      "outputSlot": "analysis",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "arch_llm", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "arch_llm", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

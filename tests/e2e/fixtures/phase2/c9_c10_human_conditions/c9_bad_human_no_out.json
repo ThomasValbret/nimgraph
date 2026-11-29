@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c9_bad_human_no_out",
+  "name": "Malformed Human Gate Without Outgoing Edge",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {
+    "human_decision": null
+  },
+  "channels": [
+    {
+      "id": "ch_direct",
+      "semantics": "direct",
+      "capacity": 0,
+      "allowedKinds": ["control", "data", "error"],
+      "meta": {}
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "category": "start",
+      "meta": {}
+    },
+    {
+      "id": "human_gate",
+      "category": "human",
+      "prompt": "Missing outgoing edge",
+      "outputSlot": "human_decision",
+      "writes": ["human_decision"],
+      "meta": {}
+    },
+    {
+      "id": "end",
+      "category": "end",
+      "meta": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "start",
+      "to": "human_gate",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "semantics": "direct",
+      "meta": {}
+    },
+    {
+      "id": "e2",
+      "from": "start",
+      "to": "end",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "semantics": "direct",
+      "meta": {}
+    }
+  ],
+  "meta": {}
+}

@@ -50,9 +50,11 @@ proc isColorEnabled*(noColorFlag: bool, noColorEnv: string = ""): bool =
 
 proc isZeroWidthCode(cp: int): bool =
   if cp < 0x20 or (cp >= 0x7F and cp <= 0x9F):
-    return true
+    result = true
+    return
   if cp == 0x00AD or cp == 0x061C or cp == 0x0670 or cp == 0x070F or cp == 0x0711 or cp == 0xFEFF:
-    return true
+    result = true
+    return
   if (cp >= 0x0300 and cp <= 0x036F) or
      (cp >= 0x0483 and cp <= 0x0489) or
      (cp >= 0x0591 and cp <= 0x05BD) or
@@ -70,7 +72,8 @@ proc isZeroWidthCode(cp: int): bool =
      (cp >= 0xFE00 and cp <= 0xFE0F) or
      (cp >= 0xFE20 and cp <= 0xFE2F) or
      (cp >= 0xE0100 and cp <= 0xE01EF):
-    return true
+    result = true
+    return
   result = false
 
 proc isWideCode(cp: int): bool =
@@ -118,7 +121,8 @@ proc isWideCode(cp: int): bool =
      (cp >= 0x1F7E0 and cp <= 0x1F7F0) or
      (cp >= 0x1F90C and cp <= 0x1FAFF) or
      (cp >= 0x20000 and cp <= 0x3FFFF):
-    return true
+    result = true
+    return
   result = false
 
 proc runeDisplayWidth*(r: Rune): int =
@@ -133,24 +137,30 @@ proc runeDisplayWidth*(r: Rune): int =
 
 proc ansiSeqLenAt(s: string, idx: int): int =
   if idx + 1 >= s.len or s[idx] != '\e':
-    return 0
+    result = 0
+    return
   if s[idx + 1] == '[':
     var j = idx + 2
     while j < s.len:
       let ch = s[j]
       if ch >= '@' and ch <= '~':
-        return (j - idx) + 1
+        result = (j - idx) + 1
+        return
       j = j + 1
-    return s.len - idx
+    result = s.len - idx
+    return
   elif s[idx + 1] == ']':
     var j = idx + 2
     while j < s.len:
       if s[j] == '\a':
-        return (j - idx) + 1
+        result = (j - idx) + 1
+        return
       if s[j] == '\e' and j + 1 < s.len and s[j + 1] == '\\':
-        return (j - idx) + 2
+        result = (j - idx) + 2
+        return
       j = j + 1
-    return s.len - idx
+    result = s.len - idx
+    return
   result = 2
 
 proc stripAnsi*(s: string): string =

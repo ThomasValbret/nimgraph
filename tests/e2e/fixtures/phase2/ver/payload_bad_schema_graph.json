@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.1",
+  "id": "ver_payload_bad_schema",
+  "name": "Envelope Payload SchemaVersion 1.2 Inside 1.1 Run",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {
+    "schemaVersion": ""
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "category": "ncStart",
+      "meta": {}
+    },
+    {
+      "id": "sub_emitter",
+      "category": "ncSubgraph",
+      "writes": [
+        "schemaVersion"
+      ],
+      "config": {
+        "subgraph": {
+          "schemaVersion": "1.1",
+          "id": "child_ver_1_2",
+          "name": "Child Payload 1.2 Emitter",
+          "maxSteps": 8,
+          "slots": {
+            "schemaVersion": "1.2"
+          },
+          "nodes": [
+            {
+              "id": "c_start",
+              "category": "ncStart",
+              "meta": {}
+            },
+            {
+              "id": "c_end",
+              "category": "ncEnd",
+              "meta": {}
+            }
+          ],
+          "edges": [
+            {
+              "id": "ce1",
+              "from": "c_start",
+              "to": "c_end",
+              "kind": "mkControl",
+              "semantics": "csDirect",
+              "meta": {}
+            }
+          ],
+          "meta": {}
+        }
+      },
+      "meta": {}
+    },
+    {
+      "id": "end",
+      "category": "ncEnd",
+      "meta": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "start",
+      "to": "sub_emitter",
+      "kind": "mkControl",
+      "semantics": "csDirect",
+      "meta": {}
+    },
+    {
+      "id": "e2",
+      "from": "sub_emitter",
+      "to": "end",
+      "kind": "mkData",
+      "semantics": "csDirect",
+      "meta": {}
+    }
+  ],
+  "meta": {}
+}

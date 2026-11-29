@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c2_fanout_3",
+  "name": "C2 Lease 3-Branch Fan-Out Graph",
+  "motif": "fanOutFanIn",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "worker_a",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Branch A: {{prompt}}",
+      "outputSlot": "branch_a",
+      "meta": {}
+    },
+    {
+      "id": "worker_b",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Branch B: {{prompt}}",
+      "outputSlot": "branch_b",
+      "meta": {}
+    },
+    {
+      "id": "worker_c",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Branch C: {{prompt}}",
+      "outputSlot": "branch_c",
+      "meta": {}
+    },
+    {
+      "id": "barrier_merge",
+      "category": "ncMerge",
+      "reads": ["branch_a", "branch_b", "branch_c"],
+      "writes": ["merged_branches"],
+      "outputSlot": "merged_branches",
+      "mergeMode": "object",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "worker_a", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e2", "from": "start", "to": "worker_b", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e3", "from": "start", "to": "worker_c", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e4", "from": "worker_a", "to": "barrier_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e5", "from": "worker_b", "to": "barrier_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e6", "from": "worker_c", "to": "barrier_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e7", "from": "barrier_merge", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c8_subgraph_budget_scope",
+  "name": "C8 nested AccountingScope subgraph budget rollup",
+  "motif": "sequential",
+  "maxSteps": 32,
+  "slots": {
+    "parent_guard": "intact_budget_guard",
+    "parent_llm_out": null,
+    "sub_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "parent_llm",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Parent step: {{prompt}}",
+      "outputSlot": "parent_llm_out",
+      "writes": ["parent_llm_out"],
+      "meta": {}
+    },
+    {
+      "id": "sub_budget",
+      "category": "ncSubgraph",
+      "reads": ["parent_llm_out"],
+      "writes": ["sub_out"],
+      "config": {
+        "subgraphId": "sub_scope_1",
+        "reads": ["parent_llm_out"],
+        "writes": ["sub_out"],
+        "joinPolicy": "all_required",
+        "allowBudgetOverrun": false,
+        "graph": {
+          "schemaVersion": "1.1",
+          "id": "sub_scope_graph",
+          "name": "Subgraph AccountingScope Child",
+          "maxSteps": 16,
+          "slots": {
+            "parent_llm_out": null,
+            "c1_out": null,
+            "sub_out": null
+          },
+          "nodes": [
+            { "id": "cs", "category": "ncStart", "meta": {} },
+            {
+              "id": "c_llm_1",
+              "category": "ncLlm",
+              "roleId": "developer",
+              "interlocutorId": "developer",
+              "reads": ["parent_llm_out"],
+              "writes": ["c1_out"],
+              "promptTemplate": "Child LLM 1: {{parent_llm_out}}",
+              "outputSlot": "c1_out",
+              "meta": {}
+            },
+            {
+              "id": "c_llm_2",
+              "category": "ncLlm",
+              "roleId": "reviewer",
+              "interlocutorId": "reviewer",
+              "reads": ["c1_out"],
+              "writes": ["sub_out"],
+              "promptTemplate": "Child LLM 2: {{c1_out}}",
+              "outputSlot": "sub_out",
+              "meta": {}
+            },
+            { "id": "ce", "category": "ncEnd", "meta": {} }
+          ],
+          "edges": [
+            { "id": "ce1", "from": "cs", "to": "c_llm_1", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+            { "id": "ce2", "from": "c_llm_1", "to": "c_llm_2", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+            { "id": "ce3", "from": "c_llm_2", "to": "ce", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+          ],
+          "meta": {}
+        }
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "parent_llm", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "parent_llm", "to": "sub_budget", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "sub_budget", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

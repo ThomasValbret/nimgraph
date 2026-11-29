@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "1.1",
+  "id": "ver_bad_node_cat",
+  "name": "Invalid NodeCategory 1.1 Graph",
+  "motif": "sequential",
+  "maxSteps": 8,
+  "slots": {},
+  "nodes": [
+    {
+      "id": "start",
+      "category": "ncStart",
+      "meta": {}
+    },
+    {
+      "id": "bad",
+      "category": "agent",
+      "meta": {}
+    },
+    {
+      "id": "end",
+      "category": "ncEnd",
+      "meta": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "start",
+      "to": "bad",
+      "kind": "mkControl",
+      "semantics": "csDirect",
+      "meta": {}
+    },
+    {
+      "id": "e2",
+      "from": "bad",
+      "to": "end",
+      "kind": "mkData",
+      "semantics": "csDirect",
+      "meta": {}
+    }
+  ],
+  "meta": {}
+}

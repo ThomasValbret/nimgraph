@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Surface de contrôle déclarative et politique d'exécution CLI (P1-P6, D7, I1).
 import std/[strutils, tables, math]
 
@@ -77,7 +78,7 @@ type
 proc defaultControlPolicy*(): ControlPolicy =
   ## Retourne la politique CLI par défaut avec garde budgétaire < 10 EUR et confinement workspace (P2-P4).
   result = ControlPolicy(
-    allowedCommands: @["run", "replay", "validate", "inspect", "nodes", "motifs", "demo", "help"],
+    allowedCommands: @["run", "resume", "replay", "validate", "inspect", "nodes", "motifs", "demo", "help"],
     allowWrite: true,
     allowShell: true,
     allowLiveLlm: true,
@@ -173,6 +174,34 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
   let wsFlag = strFlag("--workspace", "<dir>", "Workspace root directory for tools")
   let keysFlag = strFlag("--keys", "<path>", "Path to .keys file for live LLM mode")
   let replayFlag = strFlag("--replay-file", "<path>", "Path to ReplayTrace JSON for --mode replay")
+  let resumeFlag = strFlag("--resume", "<checkpoint.json>", "Resume execution from a Checkpoint JSON")
+  let resumeFromFlag = strFlag("--resume-from", "<checkpoint.json>", "Alias for --resume")
+  let eventSinkFlag = strFlag("--event-sink", "<out.ndjson>", "Write versioned NDJSON EventSink stream")
+  let eventsOutFlag = strFlag("--events-out", "<out.ndjson>", "Write versioned NDJSON EventSink stream")
+  let eventsAliasFlag = strFlag("--events", "<out.ndjson>", "Alias for --event-sink")
+  let interruptFlag = enumFlag("--interrupt-at",
+    @["pre_barrier", "post_barrier", "pre_checkpoint", "post_checkpoint", "pre_publish", "post_publish"],
+    "", "Interrupt execution at a C4.4 fragility point", tier = cpBoundedDynamic)
+  let retriesFlag = enumFlag("--transport-retries", @["enabled", "disabled"], "enabled",
+    "Transport retry accounting mode (enabled|disabled)", tier = cpFixed)
+  let faultFlag = enumFlag("--inject-fault",
+    @["post_send_timeout", "lease_refused", "transport_retry", "event_sink_saturation"],
+    "", "Inject deterministic offline test fault", tier = cpHostAttached)
+  let faultAliasFlag = enumFlag("--fault-inject",
+    @["post_send_timeout", "lease_refused", "transport_retry", "event_sink_saturation"],
+    "", "Alias for --inject-fault", tier = cpHostAttached)
+  let graphFlag = strFlag("--graph", "<graph.json>", "Path to GraphDef JSON for resume")
+  let storeDirFlag = strFlag("--store-dir", "<dir>", "File Store root for activation leases and human inputs (C2, C9)")
+  let runIdFlag = strFlag("--run-id", "<id>", "Explicit RunId for Store keys and traces (default cli-run)", tier = cpBoundedDynamic)
+  let leaseTtlFlag = intFlag("--lease-ttl-ms", "<N>", "Activation lease TTL in milliseconds", "30000", 1)
+  let clockOffsetFlag = intFlag("--clock-offset-ms", "<N>", "Wall-clock offset in milliseconds for lease expiry testing (C2.4)", "0", 0)
+  let clockAdvanceFlag = intFlag("--clock-advance-ms", "<N>", "Alias for --clock-offset-ms (C2.4)", "", 0)
+  let humanInFlag = strFlag("--human-input", "<input.json>", "Human input JSON {schemaVersion, runId, nodeId, payload} stored under (RunId, NodeId) (C9)")
+  let hostConfirmFlag = enumFlag("--host-confirm", @["approve", "deny"], "",
+    "Injected host confirmation decision for human nodes (approve|deny) (C9.4)", tier = cpHostAttached)
+  when defined(nimgraphNimagent):
+    let adapterFlag = enumFlag("--adapter", @["none", "nimagent", "mock"], "none",
+      "Optional nimagent adapter backend (none|nimagent|mock)", tier = cpHostAttached)
 
   var runFlags: seq[FlagDef] = @[
     rolesFlag,
@@ -187,14 +216,71 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
     concFlag,
     wsFlag,
     replayFlag,
-    keysFlag
+    keysFlag,
+    resumeFlag,
+    resumeFromFlag,
+    eventSinkFlag,
+    eventsOutFlag,
+    eventsAliasFlag,
+    interruptFlag,
+    retriesFlag,
+    faultFlag,
+    faultAliasFlag,
+    storeDirFlag,
+    runIdFlag,
+    leaseTtlFlag,
+    clockOffsetFlag,
+    clockAdvanceFlag,
+    humanInFlag,
+    hostConfirmFlag
   ]
+  when defined(nimgraphNimagent):
+    runFlags.add(adapterFlag)
   if policy.allowWrite:
     runFlags.add(boolFlag("--allow-write", "Enable workspace file writes", defaultVal = "true", tier = cpHostAttached))
   if policy.allowShell:
     runFlags.add(boolFlag("--allow-shell", "Enable workspace-scoped shell tool", defaultVal = "true", tier = cpHostAttached))
   runFlags.add(jsonFlag)
   runFlags.add(helpFlag)
+
+  var resumeFlags: seq[FlagDef] = @[
+    graphFlag,
+    rolesFlag,
+    enumFlag("--mode", runModes, "mock", "LLM execution mode"),
+    layoutFlag,
+    widthFlag,
+    noColorFlag,
+    budgetFlag,
+    traceFlag,
+    ckptFlag,
+    promptFlag,
+    concFlag,
+    wsFlag,
+    replayFlag,
+    keysFlag,
+    eventSinkFlag,
+    eventsOutFlag,
+    eventsAliasFlag,
+    interruptFlag,
+    retriesFlag,
+    faultFlag,
+    faultAliasFlag,
+    storeDirFlag,
+    runIdFlag,
+    leaseTtlFlag,
+    clockOffsetFlag,
+    clockAdvanceFlag,
+    humanInFlag,
+    hostConfirmFlag
+  ]
+  when defined(nimgraphNimagent):
+    resumeFlags.add(adapterFlag)
+  if policy.allowWrite:
+    resumeFlags.add(boolFlag("--allow-write", "Enable workspace file writes", defaultVal = "true", tier = cpHostAttached))
+  if policy.allowShell:
+    resumeFlags.add(boolFlag("--allow-shell", "Enable workspace-scoped shell tool", defaultVal = "true", tier = cpHostAttached))
+  resumeFlags.add(jsonFlag)
+  resumeFlags.add(helpFlag)
 
   var demoFlags: seq[FlagDef] = @[
     enumFlag("--motif", motifs, "panel", "Built-in demo motif (panel|debate|devteam)"),
@@ -209,6 +295,13 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
     concFlag,
     wsFlag,
     keysFlag,
+    eventSinkFlag,
+    eventsOutFlag,
+    eventsAliasFlag,
+    interruptFlag,
+    retriesFlag,
+    faultFlag,
+    faultAliasFlag,
     jsonFlag,
     helpFlag
   ]
@@ -221,6 +314,15 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
       minPositional: 1,
       maxPositional: 1,
       flags: runFlags,
+      policyTier: cpHostAttached
+    ),
+    SubcommandDef(
+      name: "resume",
+      summary: "Resume a GraphDef from a persisted Checkpoint JSON",
+      positionalHint: "<checkpoint.json>",
+      minPositional: 1,
+      maxPositional: 2,
+      flags: resumeFlags,
       policyTier: cpHostAttached
     ),
     SubcommandDef(
@@ -396,40 +498,76 @@ proc validateAndStoreFlag(f: FlagDef, rawVal: string, hasExplicitVal: bool,
       elif low in ["false", "0", "no"]:
         flagsOut[f.name] = "false"
       else:
-        return "Invalid boolean for " & f.name & ": '" & rawVal & "'"
+        result = "Invalid boolean for " & f.name & ": '" & rawVal & "'"
+        return
   of fkString:
     flagsOut[f.name] = rawVal
   of fkEnum:
-    if not (rawVal in f.enumValues):
-      return "Invalid " & f.name & " '" & rawVal & "'; expected " & f.enumValues.join("|")
+    var accepted = rawVal in f.enumValues
+    if (not accepted) and (f.name == "--inject-fault" or f.name == "--fault-inject" or f.name == "--interrupt-at"):
+      let colonIdx = rawVal.find(':')
+      if colonIdx > 0:
+        let pt = rawVal[0 ..< colonIdx]
+        let nid = rawVal[colonIdx + 1 .. ^1].strip()
+        if nid.len > 0 and pt in ["pre_barrier", "post_barrier", "pre_checkpoint",
+                                  "post_checkpoint", "pre_publish", "post_publish"]:
+          accepted = true
+        elif f.name == "--inject-fault" or f.name == "--fault-inject":
+          if pt == "post_send_timeout" and nid.len > 0:
+            accepted = true
+          elif pt == "slow_provider" and nid.len > 0:
+            try:
+              if parseInt(nid) >= 1:
+                accepted = true
+            except ValueError:
+              discard
+          elif pt == "stale_publish" and nid.startsWith("epoch="):
+            let epStr = nid[6 .. ^1].strip()
+            if epStr.len > 0:
+              try:
+                if parseBiggestInt(epStr) >= 1'i64:
+                  accepted = true
+              except ValueError:
+                discard
+    if not accepted:
+      result = "Invalid " & f.name & " '" & rawVal & "'; expected " & f.enumValues.join("|")
+      return
     flagsOut[f.name] = rawVal
   of fkInt:
     var iv = 0
     try:
       iv = parseInt(rawVal)
     except ValueError:
-      return "Invalid integer for " & f.name & ": '" & rawVal & "'"
+      result = "Invalid integer for " & f.name & ": '" & rawVal & "'"
+      return
     if f.hasMinInt and iv < f.minInt:
-      return f.name & " must be >= " & $f.minInt & ", got " & $iv
+      result = f.name & " must be >= " & $f.minInt & ", got " & $iv
+      return
     if f.hasMaxInt and iv > f.maxInt:
-      return f.name & " must be <= " & $f.maxInt & ", got " & $iv
+      result = f.name & " must be <= " & $f.maxInt & ", got " & $iv
+      return
     flagsOut[f.name] = $iv
   of fkFloat:
     var fv = 0.0
     try:
       fv = parseFloat(rawVal)
     except ValueError:
-      return "Invalid float for " & f.name & ": '" & rawVal & "'"
+      result = "Invalid float for " & f.name & ": '" & rawVal & "'"
+      return
     let cls = classify(fv)
     if cls in {fcNan, fcInf, fcNegInf}:
-      return "Invalid non-finite float for " & f.name & ": '" & rawVal & "'"
+      result = "Invalid non-finite float for " & f.name & ": '" & rawVal & "'"
+      return
     if f.hasMinFloat and fv < f.minFloat:
-      return f.name & " must be >= " & $f.minFloat & ", got " & rawVal
+      result = f.name & " must be >= " & $f.minFloat & ", got " & rawVal
+      return
     if f.hasMaxFloat:
       if f.exclusiveMaxFloat and fv >= f.maxFloat:
-        return f.name & " must be < " & $f.maxFloat & ", got " & rawVal
+        result = f.name & " must be < " & $f.maxFloat & ", got " & rawVal
+        return
       if not f.exclusiveMaxFloat and fv > f.maxFloat:
-        return f.name & " must be <= " & $f.maxFloat & ", got " & rawVal
+        result = f.name & " must be <= " & $f.maxFloat & ", got " & rawVal
+        return
     flagsOut[f.name] = rawVal
   result = ""
 
@@ -458,22 +596,27 @@ proc parseCliArgs*(spec: ControlSpec, args: seq[string]): ParsedCommand =
       elif low in ["false", "0", "no"]:
         topHelp = false
       else:
-        return failParse("Invalid boolean for " & flagKey & ": '" & valPart & "'")
+        result = failParse("Invalid boolean for " & flagKey & ": '" & valPart & "'")
+        return
     if not topHelp:
-      return failParse("Unknown flag or missing subcommand: " & args[0])
+      result = failParse("Unknown flag or missing subcommand: " & args[0])
+      return
     var helpPos: seq[string] = @[]
     for idx in 1 ..< args.len:
       let tok = args[idx]
       if tok.startsWith("-"):
-        return failParse("Unknown flag: " & tok)
+        result = failParse("Unknown flag: " & tok)
+        return
       helpPos.add(tok)
     if helpPos.len > 1:
-      return failParse("Usage error: too many arguments for help")
+      result = failParse("Usage error: too many arguments for help")
+      return
     var target = ""
     if helpPos.len == 1:
       target = helpPos[0]
       if not findSubcommand(spec, target).found:
-        return failParse("Unknown subcommand in help: " & target)
+        result = failParse("Unknown subcommand in help: " & target)
+        return
     result = ParsedCommand(
       ok: true,
       exitCode: 0,
@@ -484,12 +627,14 @@ proc parseCliArgs*(spec: ControlSpec, args: seq[string]): ParsedCommand =
     return
 
   if args[0].startsWith("-"):
-    return failParse("Unknown flag or missing subcommand: " & args[0])
+    result = failParse("Unknown flag or missing subcommand: " & args[0])
+    return
 
   let subName = args[0]
   let foundSub = findSubcommand(spec, subName)
   if not foundSub.found:
-    return failParse("Unknown subcommand: " & subName)
+    result = failParse("Unknown subcommand: " & subName)
+    return
   let sc = foundSub.def
 
   for f in sc.flags:
@@ -512,64 +657,76 @@ proc parseCliArgs*(spec: ControlSpec, args: seq[string]): ParsedCommand =
       let flagKey = if eqIdx >= 0: tok[0 ..< eqIdx] else: tok
       let flagLookup = findFlag(sc, flagKey)
       if not flagLookup.found:
-        return failParse("Unknown flag: " & flagKey)
+        result = failParse("Unknown flag: " & flagKey)
+        return
       let f = flagLookup.def
       if eqIdx >= 0:
         let valPart = tok[eqIdx + 1 .. ^1]
         if f.kind != fkBool and valPart.len == 0:
-          return failParse("Flag " & flagKey & " requires a non-empty value")
+          result = failParse("Flag " & flagKey & " requires a non-empty value")
+          return
         let err = validateAndStoreFlag(f, valPart, hasExplicitVal = true, flagsOut)
         if err.len > 0:
-          return failParse(err)
+          result = failParse(err)
+          return
         if f.name == "--help":
           wantHelp = (flagsOut["--help"] == "true")
         i = i + 1
       elif f.kind == fkBool:
         let err = validateAndStoreFlag(f, "true", hasExplicitVal = false, flagsOut)
         if err.len > 0:
-          return failParse(err)
+          result = failParse(err)
+          return
         if f.name == "--help":
           wantHelp = true
         i = i + 1
       else:
         if i + 1 >= args.len:
-          return failParse("Flag " & flagKey & " requires a value")
+          result = failParse("Flag " & flagKey & " requires a value")
+          return
         let valPart = args[i + 1]
         let err = validateAndStoreFlag(f, valPart, hasExplicitVal = true, flagsOut)
         if err.len > 0:
-          return failParse(err)
+          result = failParse(err)
+          return
         i = i + 2
     elif tok.startsWith("-") and tok != "-":
       let eqIdx = tok.find('=')
       let flagKey = if eqIdx >= 0: tok[0 ..< eqIdx] else: tok
       let flagLookup = findFlag(sc, flagKey)
       if not flagLookup.found:
-        return failParse("Unknown flag: " & flagKey)
+        result = failParse("Unknown flag: " & flagKey)
+        return
       let f = flagLookup.def
       if eqIdx >= 0:
         let valPart = tok[eqIdx + 1 .. ^1]
         if f.kind != fkBool and valPart.len == 0:
-          return failParse("Flag " & flagKey & " requires a non-empty value")
+          result = failParse("Flag " & flagKey & " requires a non-empty value")
+          return
         let err = validateAndStoreFlag(f, valPart, hasExplicitVal = true, flagsOut)
         if err.len > 0:
-          return failParse(err)
+          result = failParse(err)
+          return
         if f.name == "--help":
           wantHelp = (flagsOut["--help"] == "true")
         i = i + 1
       elif f.kind == fkBool:
         let err = validateAndStoreFlag(f, "true", hasExplicitVal = false, flagsOut)
         if err.len > 0:
-          return failParse(err)
+          result = failParse(err)
+          return
         if f.name == "--help":
           wantHelp = true
         i = i + 1
       else:
         if i + 1 >= args.len:
-          return failParse("Flag " & flagKey & " requires a value")
+          result = failParse("Flag " & flagKey & " requires a value")
+          return
         let valPart = args[i + 1]
         let err = validateAndStoreFlag(f, valPart, hasExplicitVal = true, flagsOut)
         if err.len > 0:
-          return failParse(err)
+          result = failParse(err)
+          return
         i = i + 2
     else:
       pos.add(tok)
@@ -589,12 +746,14 @@ proc parseCliArgs*(spec: ControlSpec, args: seq[string]): ParsedCommand =
 
   if subName == "help":
     if pos.len > 1:
-      return failParse("Usage error: too many arguments for help")
+      result = failParse("Usage error: too many arguments for help")
+      return
     var target = ""
     if pos.len == 1:
       target = pos[0]
       if not findSubcommand(spec, target).found:
-        return failParse("Unknown subcommand in help: " & target)
+        result = failParse("Unknown subcommand in help: " & target)
+        return
     result = ParsedCommand(
       ok: true,
       exitCode: 0,
@@ -607,9 +766,11 @@ proc parseCliArgs*(spec: ControlSpec, args: seq[string]): ParsedCommand =
     return
 
   if pos.len < sc.minPositional:
-    return failParse("Usage error: " & sc.name & " requires " & sc.positionalHint)
+    result = failParse("Usage error: " & sc.name & " requires " & sc.positionalHint)
+    return
   if pos.len > sc.maxPositional:
-    return failParse("Unexpected positional arguments for " & sc.name & ": " & pos.join(" "))
+    result = failParse("Unexpected positional arguments for " & sc.name & ": " & pos.join(" "))
+    return
 
   result = ParsedCommand(
     ok: true,

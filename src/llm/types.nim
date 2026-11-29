@@ -1,5 +1,5 @@
 ## Types valeurs, interface LlmClient et transport HTTP sécurisé (D6, D7, I1, I2, R2, R9, R12, SPEC 8.3).
-import std/[json, options, algorithm, strutils, httpclient, httpcore, net]
+import std/[json, options, algorithm, strutils, httpclient, httpcore, net, atomics, locks, tables, hashes]
 
 const CurrentLlmSchemaVersion* = "1.0"
 
@@ -46,6 +46,32 @@ type
     description*: string
     parameters*: JsonNode
 
+  LlmError* = object
+    kind*: LlmErrorKind
+    code*: string
+    message*: string
+    httpStatus*: int
+    retryable*: bool
+    meta*: JsonNode
+
+  LlmAttemptKey* = object
+    runId*: string
+    nodeId*: string
+    branch*: string
+    attempt*: int
+
+  LlmAccountingSnapshot* = tuple[
+    capMicroUsd, spentMicroUsd, reservedMicroUsd, unknownMicroUsd: int64,
+    settledCount, unknownCount, releasedCount: int
+  ]
+
+  LlmAccountingPort* = object
+    reserve*: proc(id: LlmAttemptKey, subgraphId: string, estMicroUsd: int64): Option[LlmError] {.gcsafe.}
+    settle*: proc(id: LlmAttemptKey, subgraphId: string, actualMicroUsd: int64, usageJson: JsonNode): Option[LlmError] {.gcsafe.}
+    markUnknown*: proc(id: LlmAttemptKey, subgraphId: string): Option[LlmError] {.gcsafe.}
+    releaseBeforeSend*: proc(id: LlmAttemptKey, subgraphId: string): Option[LlmError] {.gcsafe.}
+    snapshotMicroUsd*: proc(): LlmAccountingSnapshot {.gcsafe.}
+
   LlmRequest* = object
     model*: string
     systemPrompt*: string
@@ -56,20 +82,17 @@ type
     timeoutMs*: int
     responseSchema*: JsonNode
     meta*: JsonNode
+    attemptKey*: Option[LlmAttemptKey]
+    subgraphId*: string
+    retryEnabled*: Option[bool]
+    preReservedAttempt0*: bool
+    accountingPort*: Option[LlmAccountingPort]
 
   LlmUsage* = object
     inputTokens*: int64
     outputTokens*: int64
     totalTokens*: int64
     estimatedCostEur*: float
-
-  LlmError* = object
-    kind*: LlmErrorKind
-    code*: string
-    message*: string
-    httpStatus*: int
-    retryable*: bool
-    meta*: JsonNode
 
   LlmResponse* = object
     model*: string
@@ -352,4 +375,202 @@ proc defaultHttpTransport*(): HttpTransport =
       finally:
         if not client.isNil:
           client.close()
+  )
+
+const NumLlmShards = 16
+
+type
+  LlmAccStatus = enum
+    lasReserved, lasSettled, lasUnknown, lasReleased
+
+  LlmAccRecord = object
+    subgraphId: string
+    status: LlmAccStatus
+    reservedMicroUsd: int64
+    settledMicroUsd: Option[int64]
+
+  LlmAccShard = object
+    lock: Lock
+    initialized: bool
+    records: Table[string, LlmAccRecord]
+
+  InternalPortStateObj = object
+    capMicroUsd: Option[int64]
+    committedMicroUsd: Atomic[int64]
+    spentMicroUsd: Atomic[int64]
+    reservedMicroUsd: Atomic[int64]
+    unknownHeldMicroUsd: Atomic[int64]
+    settledCount: Atomic[int]
+    unknownCount: Atomic[int]
+    releasedCount: Atomic[int]
+    shards: array[NumLlmShards, LlmAccShard]
+
+  InternalPortState = ref InternalPortStateObj
+
+proc `=destroy`(st: InternalPortStateObj) =
+  for i in 0 ..< NumLlmShards:
+    if st.shards[i].initialized: deinitLock(st.shards[i].lock)
+
+proc encodeKeySeg(s: string): string =
+  if s.len == 0:
+    result = "_empty"; return
+  var buf = newStringOfCap(s.len)
+  for ch in s:
+    if ch in {'A'..'Z', 'a'..'z', '0'..'9', '-'}: buf.add(ch)
+    else:
+      buf.add('_')
+      buf.add(toHex(ord(ch), 2))
+  result = buf
+
+proc formatKey(id: LlmAttemptKey): string =
+  result = encodeKeySeg(id.runId) & "/" & encodeKeySeg(id.nodeId) & "/" & encodeKeySeg(id.branch) & "/" & $id.attempt
+
+proc shardOf(key: string): int =
+  let h = hash(key)
+  result = (if h == low(Hash): 0 else: abs(int(h))) mod NumLlmShards
+
+proc errLlmOpt(k: LlmErrorKind, code, msg: string): Option[LlmError] =
+  result = some(makeLlmError(k, code, msg))
+
+proc portReserve(st: InternalPortState, id: LlmAttemptKey, sub: string, est: int64): Option[LlmError] {.gcsafe.} =
+  if est < 0'i64:
+    result = errLlmOpt(lekBudget, "errInvalidEstimate", "Estimated micro-USD must be >= 0"); return
+  let k = formatKey(id)
+  let sIdx = shardOf(k)
+  acquire(st.shards[sIdx].lock)
+  var exists = false
+  var ex: LlmAccRecord
+  try:
+    if st.shards[sIdx].records.hasKey(k):
+      exists = true; ex = st.shards[sIdx].records[k]
+  finally:
+    release(st.shards[sIdx].lock)
+  if exists:
+    if (ex.status == lasReserved and ex.reservedMicroUsd == est and ex.subgraphId == sub) or ex.status == lasSettled:
+      result = none(LlmError)
+    else:
+      result = errLlmOpt(lekInvalidRequest, "errAccountingConflict", "Conflicting attempt reservation")
+    return
+  var cur = st.committedMicroUsd.load(moAcquire)
+  while true:
+    if est > high(int64) - cur:
+      result = errLlmOpt(lekBudget, "errBudgetExceeded", "Micro-USD commitment overflow"); return
+    let nextVal = cur + est
+    if st.capMicroUsd.isSome and nextVal > st.capMicroUsd.get():
+      result = errLlmOpt(lekBudget, "errBudgetExceeded", "LLM micro-USD cap exceeded"); return
+    if st.committedMicroUsd.compareExchange(cur, nextVal, moAcquireRelease, moAcquire): break
+  var inserted = false
+  acquire(st.shards[sIdx].lock)
+  try:
+    if st.shards[sIdx].records.hasKey(k):
+      ex = st.shards[sIdx].records[k]
+    else:
+      st.shards[sIdx].records[k] = LlmAccRecord(subgraphId: sub, status: lasReserved, reservedMicroUsd: est)
+      inserted = true
+  finally:
+    release(st.shards[sIdx].lock)
+  if not inserted:
+    discard st.committedMicroUsd.fetchAdd(-est, moRelease)
+    if (ex.status == lasReserved and ex.reservedMicroUsd == est and ex.subgraphId == sub) or ex.status == lasSettled:
+      result = none(LlmError)
+    else:
+      result = errLlmOpt(lekInvalidRequest, "errAccountingConflict", "Conflicting attempt reservation")
+    return
+  discard st.reservedMicroUsd.fetchAdd(est, moRelaxed)
+  result = none(LlmError)
+
+proc portSettle(st: InternalPortState, id: LlmAttemptKey, sub: string, actual: int64): Option[LlmError] {.gcsafe.} =
+  if actual < 0'i64:
+    result = errLlmOpt(lekBudget, "errInvalidUsageCost", "Actual micro-USD cost must be >= 0"); return
+  let k = formatKey(id)
+  let sIdx = shardOf(k)
+  acquire(st.shards[sIdx].lock)
+  try:
+    if not st.shards[sIdx].records.hasKey(k):
+      result = errLlmOpt(lekInvalidRequest, "errAccountingMissingReservation", "Missing reservation"); return
+    var rec = st.shards[sIdx].records[k]
+    if rec.status == lasSettled:
+      result = if rec.settledMicroUsd == some(actual) and rec.subgraphId == sub: none(LlmError)
+               else: errLlmOpt(lekInvalidRequest, "errAccountingConflict", "Conflicting settle")
+      return
+    if rec.status != lasReserved:
+      result = errLlmOpt(lekInvalidRequest, "errInvalidAccountingTransition", "Invalid settle transition"); return
+    let prevResv = rec.reservedMicroUsd
+    let delta = actual - prevResv
+    if delta > 0'i64 and delta > high(int64) - st.committedMicroUsd.load(moAcquire):
+      result = errLlmOpt(lekBudget, "errBudgetExceeded", "Micro-USD spend overflow"); return
+    rec.status = lasSettled
+    rec.settledMicroUsd = some(actual)
+    st.shards[sIdx].records[k] = rec
+    let prevCom = st.committedMicroUsd.fetchAdd(delta, moAcquireRelease)
+    discard st.reservedMicroUsd.fetchAdd(-prevResv, moRelaxed)
+    discard st.spentMicroUsd.fetchAdd(actual, moRelaxed)
+    discard st.settledCount.fetchAdd(1, moRelaxed)
+    if st.capMicroUsd.isSome and (prevCom + delta) > st.capMicroUsd.get():
+      result = errLlmOpt(lekBudget, "errBudgetExceeded", "Actual micro-USD spend exceeded cap"); return
+    result = none(LlmError)
+  finally:
+    release(st.shards[sIdx].lock)
+
+proc portTransition(st: InternalPortState, id: LlmAttemptKey, sub: string, target: LlmAccStatus): Option[LlmError] {.gcsafe.} =
+  let k = formatKey(id)
+  let sIdx = shardOf(k)
+  acquire(st.shards[sIdx].lock)
+  try:
+    if not st.shards[sIdx].records.hasKey(k):
+      result = errLlmOpt(lekInvalidRequest, "errAccountingMissingReservation", "Missing reservation"); return
+    var rec = st.shards[sIdx].records[k]
+    if rec.status == target:
+      result = if rec.subgraphId == sub: none(LlmError)
+               else: errLlmOpt(lekInvalidRequest, "errAccountingConflict", "Conflicting accounting scope")
+      return
+    if rec.status != lasReserved:
+      result = errLlmOpt(lekInvalidRequest, "errInvalidAccountingTransition", "Invalid transition"); return
+    let amt = rec.reservedMicroUsd
+    rec.status = target
+    rec.settledMicroUsd = none(int64)
+    st.shards[sIdx].records[k] = rec
+    discard st.reservedMicroUsd.fetchAdd(-amt, moRelaxed)
+    if target == lasUnknown:
+      discard st.unknownHeldMicroUsd.fetchAdd(amt, moRelaxed)
+      discard st.unknownCount.fetchAdd(1, moRelaxed)
+    else:
+      discard st.committedMicroUsd.fetchAdd(-amt, moAcquireRelease)
+      discard st.releasedCount.fetchAdd(1, moRelaxed)
+    result = none(LlmError)
+  finally:
+    release(st.shards[sIdx].lock)
+
+proc newInternalLlmAccountingPort*(capMicroUsd: Option[int64] = none(int64)): LlmAccountingPort =
+  ## Construit un port comptable atomique en micro-USD pour usage autonome dans src/llm (C5.3, AC5.1).
+  var st = InternalPortState(capMicroUsd: capMicroUsd)
+  for i in 0 ..< NumLlmShards:
+    initLock(st.shards[i].lock)
+    st.shards[i].initialized = true
+    st.shards[i].records = initTable[string, LlmAccRecord]()
+  let capRef = st
+  result = LlmAccountingPort(
+    reserve: proc(id: LlmAttemptKey, subgraphId: string, estMicroUsd: int64): Option[LlmError] {.gcsafe.} =
+      result = portReserve(capRef, id, subgraphId, estMicroUsd)
+    ,
+    settle: proc(id: LlmAttemptKey, subgraphId: string, actualMicroUsd: int64, usageJson: JsonNode): Option[LlmError] {.gcsafe.} =
+      discard usageJson
+      result = portSettle(capRef, id, subgraphId, actualMicroUsd)
+    ,
+    markUnknown: proc(id: LlmAttemptKey, subgraphId: string): Option[LlmError] {.gcsafe.} =
+      result = portTransition(capRef, id, subgraphId, lasUnknown)
+    ,
+    releaseBeforeSend: proc(id: LlmAttemptKey, subgraphId: string): Option[LlmError] {.gcsafe.} =
+      result = portTransition(capRef, id, subgraphId, lasReleased)
+    ,
+    snapshotMicroUsd: proc(): LlmAccountingSnapshot {.gcsafe.} =
+      result = (
+        capMicroUsd: if capRef.capMicroUsd.isSome: capRef.capMicroUsd.get() else: -1'i64,
+        spentMicroUsd: capRef.spentMicroUsd.load(moAcquire),
+        reservedMicroUsd: capRef.reservedMicroUsd.load(moAcquire),
+        unknownMicroUsd: capRef.unknownHeldMicroUsd.load(moAcquire),
+        settledCount: capRef.settledCount.load(moAcquire),
+        unknownCount: capRef.unknownCount.load(moAcquire),
+        releasedCount: capRef.releasedCount.load(moAcquire)
+      )
   )

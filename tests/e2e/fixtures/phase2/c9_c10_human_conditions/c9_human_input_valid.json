@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.1",
+  "runId": "run-c9-valid",
+  "nodeId": "human_gate",
+  "payload": {
+    "approved": true,
+    "reviewer": "alice",
+    "note": "lgtm"
+  }
+}

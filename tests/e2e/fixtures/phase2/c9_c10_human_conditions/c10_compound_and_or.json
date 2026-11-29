@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c10_compound_and_or",
+  "name": "C10 Bounded ecAnd and ecOr",
+  "motif": "router",
+  "maxSteps": 16,
+  "slots": [
+    { "id": "prompt", "slotType": "string", "required": false, "defaultValue": "" },
+    { "id": "role", "slotType": "string", "required": false, "defaultValue": "admin" },
+    { "id": "tier", "slotType": "string", "required": false, "defaultValue": "silver" },
+    { "id": "points", "slotType": "int", "required": false, "defaultValue": 120 },
+    { "id": "out_marker", "slotType": "any", "required": false, "defaultValue": null }
+  ],
+  "channels": [
+    {
+      "id": "ch_direct",
+      "semantics": "direct",
+      "capacity": 0,
+      "allowedKinds": ["control", "data", "error"],
+      "meta": {}
+    }
+  ],
+  "nodes": [
+    { "id": "start", "category": "start", "meta": {} },
+    { "id": "r_comp", "category": "router", "reads": ["role", "tier", "points"], "meta": {} },
+    {
+      "id": "pass_tool",
+      "category": "tool",
+      "toolName": "dev_file_write",
+      "toolArgs": { "path": "compound_ok.txt", "content": "compound_matched" },
+      "writes": ["out_marker"],
+      "outputSlot": "out_marker",
+      "meta": {}
+    },
+    {
+      "id": "fail_tool",
+      "category": "tool",
+      "toolName": "dev_file_write",
+      "toolArgs": { "path": "compound_fail.txt", "content": "compound_fallback" },
+      "writes": ["out_marker"],
+      "outputSlot": "out_marker",
+      "meta": {}
+    },
+    { "id": "end", "category": "end", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e0", "from": "start", "to": "r_comp", "kind": "control", "channelId": "ch_direct", "meta": {} },
+    {
+      "id": "e_1_match",
+      "from": "r_comp",
+      "to": "pass_tool",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "condition": {
+        "kind": "and",
+        "conditions": [
+          { "kind": "slotPresent", "slotId": "role" },
+          {
+            "kind": "or",
+            "conditions": [
+              { "kind": "compare", "slotId": "tier", "op": "==", "value": "gold" },
+              { "kind": "compare", "slotId": "points", "op": ">=", "value": 100 }
+            ]
+          }
+        ]
+      },
+      "meta": {}
+    },
+    {
+      "id": "e_2_fallback",
+      "from": "r_comp",
+      "to": "fail_tool",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "condition": { "kind": "always" },
+      "meta": {}
+    },
+    { "id": "e_end_p", "from": "pass_tool", "to": "end", "kind": "control", "channelId": "ch_direct", "meta": {} },
+    { "id": "e_end_f", "from": "fail_tool", "to": "end", "kind": "control", "channelId": "ch_direct", "meta": {} }
+  ],
+  "meta": {}
+}

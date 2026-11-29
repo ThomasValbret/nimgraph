@@ -1,0 +1,417 @@
+{
+  "edges": [
+    {
+      "from": "start",
+      "id": "e1",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "route_decider"
+    },
+    {
+      "from": "route_decider",
+      "id": "e2",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "route_choice",
+      "to": "branch_alpha"
+    },
+    {
+      "from": "route_decider",
+      "id": "e3",
+      "kind": "mkControl",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "slotId": "route_choice",
+      "to": "branch_beta"
+    },
+    {
+      "from": "branch_alpha",
+      "id": "e4",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "end"
+    },
+    {
+      "from": "branch_beta",
+      "id": "e5",
+      "kind": "mkData",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "developer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "semantics": "csDirect",
+      "to": "end"
+    }
+  ],
+  "id": "spec_02_router",
+  "maxSteps": 16,
+  "meta": {},
+  "motif": "router",
+  "name": "SPEC 10.2 \u2014 Conditional Router Motif",
+  "nodes": [
+    {
+      "category": "ncStart",
+      "id": "start",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "category": "ncRouter",
+      "id": "route_decider",
+      "meta": {},
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "route_choice"
+      ],
+      "routes": [
+        {
+          "equals": "alpha",
+          "target": "branch_alpha",
+          "whenSlot": "route_choice"
+        },
+        {
+          "equals": "beta",
+          "target": "branch_beta",
+          "whenSlot": "route_choice"
+        }
+      ]
+    },
+    {
+      "category": "ncLlm",
+      "id": "branch_alpha",
+      "interlocutorId": "architect",
+      "meta": {},
+      "outputSlot": "chosen",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Branche architecture (alpha) \u2014 r\u00e9ponds sur : {{prompt}}",
+      "roleId": "architect"
+    },
+    {
+      "category": "ncLlm",
+      "id": "branch_beta",
+      "interlocutorId": "developer",
+      "meta": {},
+      "outputSlot": "chosen",
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "decision"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000,
+              "min": 0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "developer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "promptTemplate": "Branche impl\u00e9mentation (beta) \u2014 r\u00e9ponds sur : {{prompt}}",
+      "roleId": "developer"
+    },
+    {
+      "category": "ncEnd",
+      "id": "end",
+      "meta": {}
+    }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "route_choice": "alpha"
+  }
+}

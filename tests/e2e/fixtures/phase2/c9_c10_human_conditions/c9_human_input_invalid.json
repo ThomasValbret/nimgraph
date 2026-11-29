@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.1",
+  "runId": "run-c9-invalid",
+  "nodeId": "human_gate",
+  "payload": {
+    "approved": "not_a_bool"
+  }
+}

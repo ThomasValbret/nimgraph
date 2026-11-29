@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Outils de vérification SQLite3 en lecture seule via std/dynlib sur libsqlite3.so.0 (SPEC 8.3, R12, R21).
 import std/[algorithm, dynlib, json, math, os, strutils]
 import ./types

@@ -284,6 +284,44 @@ proc applyDeltas*(state: var State, deltas: seq[Delta],
   state = staged
   result = DeltaApplyResult(ok: true, appliedCount: applied, error: none(RuntimeError))
 
+proc detectResolvedConflicts*(deltas: seq[Delta], decls: seq[SlotDecl],
+                              policy: ConflictPolicy = cpFailClosed): seq[tuple[slotId: SlotId, winner: NodeId, overridden: seq[NodeId]]] =
+  ## Détecte les conflits multi-écrivains résolus sous cpNodeIdOrder triés par SlotId (C6.1, R12, R35).
+  if deltas.len <= 1:
+    result = @[]
+    return
+  var sortedDeltas = deltas
+  sort(sortedDeltas, proc(a, b: Delta): int =
+    result = cmp(a.sourceNode, b.sourceNode)
+    if result == 0:
+      result = cmp(a.seqInNode, b.seqInNode)
+    if result == 0:
+      result = cmp(a.slotId, b.slotId)
+  )
+  var writers = initTable[string, seq[NodeId]]()
+  var slotOrder: seq[string] = @[]
+  for d in sortedDeltas:
+    let k = $d.slotId
+    let declOpt = findDecl(decls, d.slotId)
+    let effPolicy = if declOpt.isSome and declOpt.get().conflictPolicy.isSome:
+                      declOpt.get().conflictPolicy.get()
+                    else:
+                      policy
+    if effPolicy != cpNodeIdOrder:
+      continue
+    if not writers.hasKey(k):
+      writers[k] = @[d.sourceNode]
+      slotOrder.add(k)
+    elif not (d.sourceNode in writers[k]):
+      writers[k].add(d.sourceNode)
+  sort(slotOrder)
+  var resolved: seq[tuple[slotId: SlotId, winner: NodeId, overridden: seq[NodeId]]] = @[]
+  for k in slotOrder:
+    let ws = writers[k]
+    if ws.len > 1:
+      resolved.add((slotId: SlotId(k), winner: ws[^1], overridden: ws[0 .. ^2]))
+  result = resolved
+
 proc initState*(decls: seq[SlotDecl],
                 initialValues: seq[tuple[slotId: SlotId, value: JsonNode]] = @[]): tuple[state: State, err: Option[RuntimeError]] =
   ## Initialise un State validé avec ses déclarations et valeurs par défaut (D2, D6).

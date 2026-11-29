@@ -72,7 +72,8 @@ proc newToolProvider*(): ToolProvider =
         release(st.lock)
 
       if not found or fn.isNil:
-        return toolErr("Unknown tool: " & name)
+        result = toolErr("Unknown tool: " & name)
+        return
 
       let safeArgs = if args.isNil: newJObject() else: args
       try:

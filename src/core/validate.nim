@@ -1,16 +1,17 @@
 ## Validation statique de graphe (V1-V8, D6, I2, SPEC 5.4).
 import std/[json, options, tables, algorithm]
-import ./[ids, types, graph]
+import ./[ids, types, graph, payload, joins, subgraph_val, condition_val]
 
-proc validateGraph*(g: GraphDef, strictErrorPaths: bool = false): ValidationResult =
-  ## Valide statiquement un GraphDef selon V1-V8 et SPEC 5.4.
+proc validateGraphImpl(g: GraphDef, strictErrorPaths: bool = false,
+                       activeSubIds: seq[string] = @[]): ValidationResult {.gcsafe.} =
+  ## Valide statiquement un GraphDef et ses sous-graphes selon V1-V8, C7, C8 et SPEC 5.4.
   var issues: seq[ValidationIssue] = @[]
   var hasCycles = false
 
-  # V1 : schemaVersion == "1.0"
-  if g.schemaVersion != CurrentSchemaVersion:
+  # V1 : schemaVersion in {"1.0", "1.1"}
+  if not isSupportedSchemaVersion(g.schemaVersion):
     issues.add(makeIssue("V1", "errUnsupportedSchemaVersion",
-      "Graph schemaVersion must be '" & CurrentSchemaVersion & "', got '" & g.schemaVersion & "'"))
+      "Graph schemaVersion must be '1.0' or '1.1', got '" & g.schemaVersion & "'"))
 
   # V6 : maxSteps > 0
   if g.maxSteps <= 0:
@@ -60,10 +61,13 @@ proc validateGraph*(g: GraphDef, strictErrorPaths: bool = false): ValidationResu
     if mkInfo in c.allowedKinds:
       issues.add(makeIssue("SPEC 5.4", "errInfoPlaneChannelViolation",
         "Channel '" & $c.id & "' cannot allow mkInfo"))
-    # V6 : csQueue exige capacity > 0
+    # V6 : csQueue exige capacity > 0 ; C7.5 : queueWaitMs >= 0
     if c.semantics == csQueue and c.capacity <= 0:
       issues.add(makeIssue("V6", "errInvalidQueueCapacity",
         "Queue channel '" & $c.id & "' requires capacity > 0"))
+    if c.queueWaitMs < 0:
+      issues.add(makeIssue("C7.5", "errInvalidQueueWaitMs",
+        "Channel '" & $c.id & "' queueWaitMs must be >= 0"))
 
   var edgeIds: seq[string] = @[]
   for e in g.edges:
@@ -137,10 +141,21 @@ proc validateGraph*(g: GraphDef, strictErrorPaths: bool = false): ValidationResu
     if (e.kind == mkError or e.isErrorEdge) and toOpt.isSome and toOpt.get().category == ncStart:
       issues.add(makeIssue("V7", "errErrorEdgeTargetsStart",
         "Error edge '" & $e.id & "' cannot target a ncStart node", edgeId = e.id))
+    if e.payloadContract.isSome:
+      let pcIss = checkContractMeta(e.payloadContract.get(), edgeId = e.id)
+      if pcIss.isSome:
+        issues.add(pcIss.get())
 
   # V7 & V8 : contraintes structurelles par catégorie de nœud et factoryId
   for n in g.nodes:
-    if not (n.category in {ncStart, ncEnd}) and n.factoryId.len == 0:
+    if g.schemaVersion == "1.0" and n.category == ncHuman:
+      issues.add(makeIssue("I2/R9", "errHumanNodeInV10",
+        "ncHuman node '" & $n.id & "' requires schemaVersion '1.1' (rejected on '1.0')", n.id))
+    if n.payloadContract.isSome:
+      let pcIss = checkContractMeta(n.payloadContract.get(), nodeId = n.id)
+      if pcIss.isSome:
+        issues.add(pcIss.get())
+    if not (n.category in {ncStart, ncEnd, ncHuman}) and n.factoryId.len == 0:
       issues.add(makeIssue("V8", "errMissingFactoryId",
         "Executable node '" & $n.id & "' must declare a non-empty factoryId", n.id))
     let outs = g.outgoingEdges(n.id)
@@ -195,8 +210,19 @@ proc validateGraph*(g: GraphDef, strictErrorPaths: bool = false): ValidationResu
       if color[nid] == 0:
         dfs(nid, adj, color, hasCycles)
 
+  for iss in validateConditionsAndHumans(g):
+    issues.add(iss)
+  for iss in validateJoinPolicies(g):
+    issues.add(iss)
+  for iss in validateSubgraphs(g, strictErrorPaths, activeSubIds, validateGraphImpl):
+    issues.add(iss)
+
   result = ValidationResult(
     ok: issues.len == 0,
     issues: issues,
     hasCycles: hasCycles
   )
+
+proc validateGraph*(g: GraphDef, strictErrorPaths: bool = false): ValidationResult =
+  ## Valide statiquement un GraphDef selon V1-V8, C7 et C8 (SPEC 5.4).
+  result = validateGraphImpl(g, strictErrorPaths, @[])

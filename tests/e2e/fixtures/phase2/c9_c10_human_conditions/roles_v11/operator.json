@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.1",
+  "id": "operator",
+  "name": "Gate Operator",
+  "interlocutorId": "operator",
+  "color": "cyan",
+  "systemPrompt": "Execute approved release steps deterministically.",
+  "model": "mock-model",
+  "allowedTools": ["dev_file_write", "dev_file_read"],
+  "outputContract": {
+    "type": "object",
+    "required": {
+      "content": { "type": "string" },
+      "finishReason": { "type": "string" },
+      "model": { "type": "string" },
+      "roleId": { "type": "string" },
+      "slot": { "type": "string" },
+      "toolCalls": { "type": "array" }
+    }
+  },
+  "meta": {}
+}

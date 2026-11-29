@@ -1,0 +1,68 @@
+{
+  "architect": {
+    "schemaVersion": "1.0",
+    "id": "architect",
+    "name": "System Architect",
+    "interlocutorId": "architect",
+    "color": "cyan",
+    "systemPrompt": "Legacy 1.0 architect role.",
+    "model": "mock-model",
+    "allowedTools": ["doc_index", "doc_search"],
+    "meta": {}
+  },
+  "developer": {
+    "schemaVersion": "1.0",
+    "id": "developer",
+    "name": "Lead Developer",
+    "interlocutorId": "developer",
+    "color": "green",
+    "systemPrompt": "Legacy 1.0 developer role.",
+    "model": "mock-model",
+    "allowedTools": ["dev_file_read", "dev_file_list"],
+    "meta": {}
+  },
+  "reviewer": {
+    "schemaVersion": "1.0",
+    "id": "reviewer",
+    "name": "Quality Reviewer",
+    "interlocutorId": "reviewer",
+    "color": "yellow",
+    "systemPrompt": "Legacy 1.0 reviewer role.",
+    "model": "mock-model",
+    "allowedTools": ["doc_extract"],
+    "meta": {}
+  },
+  "moderator": {
+    "schemaVersion": "1.0",
+    "id": "moderator",
+    "name": "Debate Moderator",
+    "interlocutorId": "moderator",
+    "color": "magenta",
+    "systemPrompt": "Legacy 1.0 moderator role.",
+    "model": "mock-model",
+    "allowedTools": [],
+    "meta": {}
+  },
+  "researcher": {
+    "schemaVersion": "1.0",
+    "id": "researcher",
+    "name": "Spec Researcher",
+    "interlocutorId": "researcher",
+    "color": "blue",
+    "systemPrompt": "Legacy 1.0 researcher role.",
+    "model": "mock-model",
+    "allowedTools": ["web_search", "web_fetch", "doc_search"],
+    "meta": {}
+  },
+  "sql_auditor": {
+    "schemaVersion": "1.0",
+    "id": "sql_auditor",
+    "name": "SQL Auditor",
+    "interlocutorId": "sql_auditor",
+    "color": "red",
+    "systemPrompt": "Legacy 1.0 SQL auditor role.",
+    "model": "mock-model",
+    "allowedTools": ["sql_schema", "sql_check", "sql_query"],
+    "meta": {}
+  }
+}

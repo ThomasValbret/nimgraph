@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.1",
+  "id": "ver_bad_chan_sem",
+  "name": "Invalid ChannelSemantics 1.1 Graph",
+  "motif": "sequential",
+  "maxSteps": 8,
+  "slots": {},
+  "nodes": [
+    {
+      "id": "start",
+      "category": "ncStart",
+      "meta": {}
+    },
+    {
+      "id": "end",
+      "category": "ncEnd",
+      "meta": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "start",
+      "to": "end",
+      "kind": "mkControl",
+      "semantics": "pubsub",
+      "meta": {}
+    }
+  ],
+  "meta": {}
+}

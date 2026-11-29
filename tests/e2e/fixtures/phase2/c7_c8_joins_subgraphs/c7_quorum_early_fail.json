@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c7_quorum_early_fail",
+  "name": "C7 quorum(2) unreachable early fail",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "slots": {
+    "b4_done": null,
+    "merged_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    { "id": "b1_fail", "category": "ncTool", "toolName": "dev_file_read", "toolArgs": { "path": "missing_q1.txt" }, "outputSlot": "merged_out", "meta": {} },
+    { "id": "b2_fail", "category": "ncTool", "toolName": "dev_file_read", "toolArgs": { "path": "missing_q2.txt" }, "outputSlot": "merged_out", "meta": {} },
+    { "id": "b3_fail", "category": "ncTool", "toolName": "dev_file_read", "toolArgs": { "path": "missing_q3.txt" }, "outputSlot": "merged_out", "meta": {} },
+    { "id": "b4_1", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "b4_done", "meta": {} },
+    { "id": "b4_2", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "b4_done", "meta": {} },
+    { "id": "b4_3", "category": "ncTool", "toolName": "dev_file_list", "toolArgs": { "path": "." }, "outputSlot": "b4_done", "meta": {} },
+    { "id": "b4_4", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Late b4: {{prompt}}", "outputSlot": "b4_done", "writes": ["b4_done"], "meta": {} },
+    {
+      "id": "merge_node",
+      "category": "ncMerge",
+      "writes": ["merged_out"],
+      "config": {
+        "joinPolicy": "quorum",
+        "quorum": 2,
+        "mergeMode": "object",
+        "outputSlot": "merged_out"
+      },
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e_s_1", "from": "start", "to": "b1_fail", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_2", "from": "start", "to": "b2_fail", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_3", "from": "start", "to": "b3_fail", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_s_4", "from": "start", "to": "b4_1", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e_4_12", "from": "b4_1", "to": "b4_2", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_4_23", "from": "b4_2", "to": "b4_3", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_4_34", "from": "b4_3", "to": "b4_4", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e_1_err", "from": "b1_fail", "to": "merge_node", "kind": "mkError", "semantics": "csDirect", "meta": {} },
+    { "id": "e_2_err", "from": "b2_fail", "to": "merge_node", "kind": "mkError", "semantics": "csDirect", "meta": {} },
+    { "id": "e_3_err", "from": "b3_fail", "to": "merge_node", "kind": "mkError", "semantics": "csDirect", "meta": {} },
+    { "id": "e_4_m", "from": "b4_4", "to": "merge_node", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e_m_e", "from": "merge_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

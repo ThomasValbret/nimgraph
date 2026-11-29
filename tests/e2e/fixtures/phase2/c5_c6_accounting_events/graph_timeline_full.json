@@ -1,0 +1,34 @@
+{
+  "edges": [
+    { "from": "start", "id": "e1", "kind": "control", "meta": {}, "semantics": "direct", "to": "arch_llm" },
+    { "from": "arch_llm", "id": "e2", "kind": "data", "meta": {}, "semantics": "direct", "to": "tool_ok" },
+    { "from": "tool_ok", "id": "e3", "kind": "data", "meta": {}, "semantics": "direct", "to": "tool_fail" },
+    { "from": "tool_fail", "id": "e4", "kind": "data", "meta": {}, "semantics": "direct", "to": "end" },
+    { "from": "tool_fail", "id": "e_err", "kind": "error", "meta": {}, "semantics": "direct", "to": "recover_tool" },
+    { "from": "recover_tool", "id": "e5", "kind": "control", "meta": {}, "semantics": "broadcast", "to": "worker_a" },
+    { "from": "recover_tool", "id": "e6", "kind": "control", "meta": {}, "semantics": "broadcast", "to": "worker_b" },
+    { "from": "worker_a", "id": "e7", "kind": "data", "meta": {}, "semantics": "barrier", "to": "barrier_merge" },
+    { "from": "worker_b", "id": "e8", "kind": "data", "meta": {}, "semantics": "barrier", "to": "barrier_merge" },
+    { "from": "barrier_merge", "id": "e9", "kind": "control", "meta": {}, "semantics": "direct", "to": "end" }
+  ],
+  "id": "c6_timeline_full",
+  "maxSteps": 32,
+  "meta": {},
+  "motif": "fanOutFanIn",
+  "name": "Phase 2 C6 Full Timeline Reconstruction Graph",
+  "nodes": [
+    { "category": "start", "id": "start", "meta": {} },
+    { "category": "llm", "id": "arch_llm", "interlocutorId": "architect", "meta": {}, "outputSlot": "arch_out", "promptTemplate": "Plan timeline: {{prompt}}", "roleId": "architect" },
+    { "category": "tool", "id": "tool_ok", "meta": {}, "outputSlot": "files_out", "toolArgs": { "path": "." }, "toolName": "dev_file_list" },
+    { "category": "tool", "id": "tool_fail", "meta": {}, "outputSlot": "fail_out", "toolArgs": { "path": "missing_timeline_probe.txt" }, "toolName": "dev_file_read" },
+    { "category": "tool", "id": "recover_tool", "meta": {}, "outputSlot": "recover_out", "toolArgs": { "content": "Recovered via mkError", "path": "timeline_recovered.log" }, "toolName": "dev_file_write" },
+    { "category": "llm", "id": "worker_a", "interlocutorId": "developer", "meta": {}, "outputSlot": "dev_out", "promptTemplate": "Dev branch: {{slot:arch_out}}", "roleId": "developer" },
+    { "category": "llm", "id": "worker_b", "interlocutorId": "reviewer", "meta": {}, "outputSlot": "rev_out", "promptTemplate": "Rev branch: {{slot:arch_out}}", "roleId": "reviewer" },
+    { "category": "merge", "id": "barrier_merge", "meta": {}, "outputSlot": "merged_out" },
+    { "category": "end", "id": "end", "meta": {} }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "prompt": "Full timeline"
+  }
+}

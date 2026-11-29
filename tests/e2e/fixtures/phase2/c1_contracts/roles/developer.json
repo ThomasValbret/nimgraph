@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.1",
+  "id": "developer",
+  "name": "Nim Developer",
+  "interlocutorId": "developer",
+  "color": "green",
+  "systemPrompt": "You are a Nim developer implementing clean modular code.",
+  "model": "mock-model",
+  "allowedTools": ["dev_file_read", "dev_file_list", "dev_text_search"],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {"role": "developer"}
+  },
+  "meta": {"role": "implementation"}
+}

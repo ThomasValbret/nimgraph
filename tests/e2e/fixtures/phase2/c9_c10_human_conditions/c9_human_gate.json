@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c9_human_gate",
+  "name": "C9 Human Gate Workflow",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {
+    "human_decision": null,
+    "downstream_done": null
+  },
+  "channels": [
+    {
+      "id": "ch_direct",
+      "semantics": "direct",
+      "capacity": 0,
+      "allowedKinds": ["control", "data", "error"],
+      "meta": {}
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "category": "start",
+      "meta": {}
+    },
+    {
+      "id": "human_gate",
+      "category": "human",
+      "prompt": "Approve release?",
+      "outputSlot": "human_decision",
+      "reads": ["prompt"],
+      "writes": ["human_decision"],
+      "meta": {}
+    },
+    {
+      "id": "downstream_write",
+      "category": "tool",
+      "roleId": "operator",
+      "interlocutorId": "operator",
+      "toolName": "dev_file_write",
+      "toolArgs": {
+        "path": "downstream.txt",
+        "content": "approved={{slot:human_decision}}"
+      },
+      "reads": ["human_decision"],
+      "writes": ["downstream_done"],
+      "outputSlot": "downstream_done",
+      "meta": {}
+    },
+    {
+      "id": "end",
+      "category": "end",
+      "meta": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "start",
+      "to": "human_gate",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "semantics": "direct",
+      "meta": {}
+    },
+    {
+      "id": "e2",
+      "from": "human_gate",
+      "to": "downstream_write",
+      "kind": "data",
+      "channelId": "ch_direct",
+      "semantics": "direct",
+      "payloadContract": {
+        "type": "object",
+        "required": {
+          "approved": { "type": "bool" },
+          "reviewer": { "type": "string" }
+        },
+        "optional": {
+          "note": { "type": "string" }
+        }
+      },
+      "meta": {}
+    },
+    {
+      "id": "e3",
+      "from": "downstream_write",
+      "to": "end",
+      "kind": "control",
+      "channelId": "ch_direct",
+      "semantics": "direct",
+      "meta": {}
+    }
+  ],
+  "meta": {}
+}

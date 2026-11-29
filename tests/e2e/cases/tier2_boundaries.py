@@ -303,7 +303,7 @@ def t2_llm_05_special_chars_prompt_json_escape(cfg: TargetConfig) -> None:
         )
         assert r_run.returncode == 0, r_run.stderr
         trace = load_json(tpath)
-        assert trace["schemaVersion"] == "1.0"
+        assert trace["schemaVersion"] == "1.1"
         assert special in trace["prompt"]
         r_rep = run_cli(cfg.primary_cmd, ["replay", str(tpath), "--no-color"], cwd=ws)
         assert r_rep.returncode == 0, r_rep.stderr

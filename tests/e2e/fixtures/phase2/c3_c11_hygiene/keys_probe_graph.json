@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "id": "c3_keys_probe",
+  "name": "C3 Keys Redaction Probe",
+  "motif": "sequential",
+  "maxSteps": 8,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "n1",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Probe: {{prompt}}",
+      "outputSlot": "out",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "n1", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "n1", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

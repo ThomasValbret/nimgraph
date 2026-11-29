@@ -1,0 +1,408 @@
+{
+  "g_c1_c2": {
+    "schemaVersion": "1.1",
+    "id": "t3_c1_c2_lease",
+    "name": "C1+C2 Contracted Lease Node",
+    "motif": "sequential",
+    "maxSteps": 16,
+    "slots": {"out": ""},
+    "nodes": [
+      {"id": "start", "category": "ncStart", "meta": {}},
+      {
+        "id": "worker",
+        "category": "ncLlm",
+        "roleId": "architect",
+        "interlocutorId": "architect",
+        "promptTemplate": "Return JSON summary and score for {{prompt}}",
+        "outputSlot": "out",
+        "payloadContract": {
+          "root": {
+            "type": "object",
+            "required": {
+              "content": {"type": "string"},
+              "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+              "model": {"type": "string"},
+              "roleId": {"type": "string", "enum": ["architect"]},
+              "slot": {"type": "string"},
+              "toolCalls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": {
+                    "arguments": {
+                      "type": "object",
+                      "required": {
+                        "score": {"type": "int", "min": 0, "max": 100},
+                        "summary": {"type": "string"}
+                      }
+                    },
+                    "id": {"type": "string"},
+                    "name": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meta": {}
+      },
+      {"id": "end", "category": "ncEnd", "meta": {}}
+    ],
+    "edges": [
+      {"id": "e1", "from": "start", "to": "worker", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {
+        "id": "e2",
+        "from": "worker",
+        "to": "end",
+        "kind": "mkData",
+        "semantics": "csDirect",
+        "payloadContract": {
+          "root": {
+            "type": "object",
+            "required": {
+              "content": {"type": "string"},
+              "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+              "model": {"type": "string"},
+              "roleId": {"type": "string", "enum": ["architect"]},
+              "slot": {"type": "string"},
+              "toolCalls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": {
+                    "arguments": {
+                      "type": "object",
+                      "required": {
+                        "score": {"type": "int", "min": 0, "max": 100},
+                        "summary": {"type": "string"}
+                      }
+                    },
+                    "id": {"type": "string"},
+                    "name": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meta": {}
+      }
+    ],
+    "meta": {}
+  },
+  "replay_c1_invalid": {
+    "schemaVersion": "1.0",
+    "entries": [
+      {
+        "model": "mock-model",
+        "requestKey": "",
+        "response": {
+          "content": "{\"summary\": 123, \"score\": \"bad\"}",
+          "finishReason": "stop",
+          "model": "mock-model",
+          "toolCalls": [
+            {"id": "tc-1", "name": "emit_summary", "arguments": {"summary": 123, "score": "bad"}}
+          ],
+          "usage": {"inputTokens": 12, "outputTokens": 8, "totalTokens": 20, "estimatedCostEur": 0.0001}
+        },
+        "chunks": [],
+        "error": null
+      }
+    ]
+  },
+  "replay_c1_valid": {
+    "schemaVersion": "1.0",
+    "entries": [
+      {
+        "model": "mock-model",
+        "requestKey": "",
+        "response": {
+          "content": "{\"summary\": \"lease ok\", \"score\": 95}",
+          "finishReason": "stop",
+          "model": "mock-model",
+          "toolCalls": [
+            {"id": "tc-1", "name": "emit_summary", "arguments": {"summary": "lease ok", "score": 95}}
+          ],
+          "usage": {"inputTokens": 12, "outputTokens": 8, "totalTokens": 20, "estimatedCostEur": 0.0001}
+        },
+        "chunks": [],
+        "error": null
+      }
+    ]
+  },
+  "g_c1_c7_quorum": {
+    "schemaVersion": "1.1",
+    "id": "t3_c1_c7_quorum",
+    "name": "C1+C7 Quorum Merge with Contract Validation",
+    "motif": "fanOutFanIn",
+    "maxSteps": 24,
+    "slots": {"b1_out": "", "b2_out": "", "b3_out": "", "merged": ""},
+    "nodes": [
+      {"id": "start", "category": "ncStart", "meta": {}},
+      {"id": "b1", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Vote b1 {{prompt}}", "outputSlot": "b1_out", "meta": {}},
+      {"id": "b2", "category": "ncLlm", "roleId": "developer", "interlocutorId": "developer", "promptTemplate": "Vote b2 {{prompt}}", "outputSlot": "b2_out", "meta": {}},
+      {"id": "b3", "category": "ncLlm", "roleId": "reviewer", "interlocutorId": "reviewer", "promptTemplate": "Vote b3 {{prompt}}", "outputSlot": "b3_out", "meta": {}},
+      {"id": "err_sink", "category": "ncTool", "toolName": "dev_file_write", "toolArgs": {"path": "b1_contract_err.txt", "content": "Contract violation captured"}, "outputSlot": "err_out", "meta": {}},
+      {"id": "q_merge", "category": "ncMerge", "outputSlot": "merged", "config": {"joinPolicy": "quorum", "quorum": 2, "mergeMode": "object"}, "meta": {}},
+      {"id": "end", "category": "ncEnd", "meta": {}}
+    ],
+    "edges": [
+      {"id": "e1", "from": "start", "to": "b1", "kind": "mkControl", "semantics": "csBroadcast", "meta": {}},
+      {"id": "e2", "from": "start", "to": "b2", "kind": "mkControl", "semantics": "csBroadcast", "meta": {}},
+      {"id": "e3", "from": "start", "to": "b3", "kind": "mkControl", "semantics": "csBroadcast", "meta": {}},
+      {"id": "e4", "from": "b1", "to": "q_merge", "kind": "mkData", "semantics": "csBarrier", "payloadContract": {"type": "object", "required": {"content": {"type": "string"}, "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]}, "model": {"type": "string"}, "roleId": {"type": "string"}, "slot": {"type": "string"}, "toolCalls": {"type": "array", "items": {"type": "object", "required": {"arguments": {"type": "object", "required": {"ok": {"type": "bool"}, "summary": {"type": "string"}}}, "id": {"type": "string"}, "name": {"type": "string"}}}}}}, "meta": {}},
+      {"id": "e5", "from": "b2", "to": "q_merge", "kind": "mkData", "semantics": "csBarrier", "payloadContract": {"type": "object", "required": {"content": {"type": "string"}, "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]}, "model": {"type": "string"}, "roleId": {"type": "string"}, "slot": {"type": "string"}, "toolCalls": {"type": "array", "items": {"type": "object", "required": {"arguments": {"type": "object", "required": {"ok": {"type": "bool"}, "summary": {"type": "string"}}}, "id": {"type": "string"}, "name": {"type": "string"}}}}}}, "meta": {}},
+      {"id": "e6", "from": "b3", "to": "q_merge", "kind": "mkData", "semantics": "csBarrier", "payloadContract": {"type": "object", "required": {"content": {"type": "string"}, "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]}, "model": {"type": "string"}, "roleId": {"type": "string"}, "slot": {"type": "string"}, "toolCalls": {"type": "array", "items": {"type": "object", "required": {"arguments": {"type": "object", "required": {"ok": {"type": "bool"}, "summary": {"type": "string"}}}, "id": {"type": "string"}, "name": {"type": "string"}}}}}}, "meta": {}},
+      {"id": "e_err", "from": "b1", "to": "err_sink", "kind": "mkError", "semantics": "csDirect", "meta": {}},
+      {"id": "e_err_b2", "from": "b2", "to": "err_sink", "kind": "mkError", "semantics": "csDirect", "meta": {}},
+      {"id": "e_err_b3", "from": "b3", "to": "err_sink", "kind": "mkError", "semantics": "csDirect", "meta": {}},
+      {"id": "e_err_end", "from": "err_sink", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {"id": "e7", "from": "q_merge", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {}}
+    ],
+    "meta": {}
+  },
+  "replay_c1_c7_quorum": {
+    "schemaVersion": "1.0",
+    "entries": [
+      {
+        "model": "mock-model",
+        "requestKey": "",
+        "response": {
+          "content": "{\"invalid_field\": true}",
+          "finishReason": "stop",
+          "model": "mock-model",
+          "toolCalls": [{"id": "tc-1", "name": "emit_vote", "arguments": {"invalid_field": true}}],
+          "usage": {"inputTokens": 10, "outputTokens": 6, "totalTokens": 16, "estimatedCostEur": 0.0001}
+        },
+        "chunks": [],
+        "error": null
+      },
+      {
+        "model": "mock-model",
+        "requestKey": "",
+        "response": {
+          "content": "{\"summary\": \"branch2 ok\", \"ok\": true}",
+          "finishReason": "stop",
+          "model": "mock-model",
+          "toolCalls": [{"id": "tc-2", "name": "emit_vote", "arguments": {"summary": "branch2 ok", "ok": true}}],
+          "usage": {"inputTokens": 10, "outputTokens": 8, "totalTokens": 18, "estimatedCostEur": 0.0001}
+        },
+        "chunks": [],
+        "error": null
+      },
+      {
+        "model": "mock-model",
+        "requestKey": "",
+        "response": {
+          "content": "{\"summary\": \"branch3 ok\", \"ok\": true}",
+          "finishReason": "stop",
+          "model": "mock-model",
+          "toolCalls": [{"id": "tc-3", "name": "emit_vote", "arguments": {"summary": "branch3 ok", "ok": true}}],
+          "usage": {"inputTokens": 10, "outputTokens": 8, "totalTokens": 18, "estimatedCostEur": 0.0001}
+        },
+        "chunks": [],
+        "error": null
+      }
+    ]
+  },
+  "g_c1_c9": {
+    "schemaVersion": "1.1",
+    "id": "t3_c1_c9_human_contract",
+    "name": "C1+C9 Human Gate Contracted Into LLM",
+    "motif": "sequential",
+    "maxSteps": 16,
+    "slots": {"human_in": {}, "llm_out": ""},
+    "nodes": [
+      {"id": "start", "category": "ncStart", "meta": {}},
+      {
+        "id": "human_gate",
+        "category": "human",
+        "config": {"outputSlot": "human_in", "prompt": "Approve payload"},
+        "payloadContract": {
+          "type": "object",
+          "required": {
+            "approved": {"type": "bool"},
+            "ticket": {"type": "string"}
+          }
+        },
+        "meta": {}
+      },
+      {
+        "id": "llm_review",
+        "category": "ncLlm",
+        "roleId": "reviewer",
+        "interlocutorId": "reviewer",
+        "promptTemplate": "Confirm ticket {{slot:human_in}}",
+        "outputSlot": "llm_out",
+        "meta": {}
+      },
+      {"id": "end", "category": "ncEnd", "meta": {}}
+    ],
+    "edges": [
+      {"id": "e1", "from": "start", "to": "human_gate", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {
+        "id": "e2",
+        "from": "human_gate",
+        "to": "llm_review",
+        "kind": "mkData",
+        "semantics": "csDirect",
+        "payloadContract": {
+          "type": "object",
+          "required": {
+            "approved": {"type": "bool"},
+            "ticket": {"type": "string"}
+          }
+        },
+        "meta": {}
+      },
+      {"id": "e3", "from": "llm_review", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {}}
+    ],
+    "meta": {}
+  },
+  "g_c1_c10": {
+    "schemaVersion": "1.1",
+    "id": "t3_c1_c10_contract_cond",
+    "name": "C1+C10 PayloadContract + Typed EdgeCondition Router",
+    "motif": "router",
+    "maxSteps": 16,
+    "slots": {"eval_out": {}, "score": 92, "route_out": ""},
+    "nodes": [
+      {"id": "start", "category": "ncStart", "meta": {}},
+      {
+        "id": "llm_eval",
+        "category": "ncLlm",
+        "roleId": "architect",
+        "interlocutorId": "architect",
+        "promptTemplate": "Score proposal {{prompt}}",
+        "outputSlot": "eval_out",
+        "meta": {}
+      },
+      {"id": "router_gate", "category": "ncRouter", "reads": ["score"], "meta": {}},
+      {"id": "high_node", "category": "ncTool", "toolName": "dev_file_write", "toolArgs": {"path": "high.txt", "content": "high"}, "outputSlot": "route_out", "meta": {}},
+      {"id": "low_node", "category": "ncTool", "toolName": "dev_file_write", "toolArgs": {"path": "low.txt", "content": "low"}, "outputSlot": "route_out", "meta": {}},
+      {"id": "err_node", "category": "ncTool", "toolName": "dev_file_write", "toolArgs": {"path": "err_contract.txt", "content": "contract_err"}, "outputSlot": "route_out", "meta": {}},
+      {"id": "end", "category": "ncEnd", "meta": {}}
+    ],
+    "edges": [
+      {"id": "e1", "from": "start", "to": "llm_eval", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {
+        "id": "e2",
+        "from": "llm_eval",
+        "to": "router_gate",
+        "kind": "mkData",
+        "semantics": "csDirect",
+        "payloadContract": {
+          "root": {
+            "type": "object",
+            "required": {
+              "content": {"type": "string"},
+              "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+              "model": {"type": "string"},
+              "roleId": {"type": "string", "enum": ["architect"]},
+              "slot": {"type": "string"},
+              "toolCalls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": {
+                    "arguments": {
+                      "type": "object",
+                      "required": {
+                        "score": {"type": "int", "min": 0, "max": 100},
+                        "summary": {"type": "string"}
+                      }
+                    },
+                    "id": {"type": "string"},
+                    "name": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meta": {}
+      },
+      {"id": "e_err", "from": "llm_eval", "to": "err_node", "kind": "mkError", "semantics": "csDirect", "meta": {}},
+      {
+        "id": "e_high",
+        "from": "router_gate",
+        "to": "high_node",
+        "kind": "mkData",
+        "semantics": "csDirect",
+        "condition": {"kind": "compare", "slotId": "score", "op": ">=", "value": 80},
+        "meta": {}
+      },
+      {
+        "id": "e_low",
+        "from": "router_gate",
+        "to": "low_node",
+        "kind": "mkData",
+        "semantics": "csDirect",
+        "condition": {"kind": "compare", "slotId": "score", "op": "<", "value": 80},
+        "meta": {}
+      },
+      {"id": "e3", "from": "high_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {"id": "e4", "from": "low_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {"id": "e5", "from": "err_node", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {}}
+    ],
+    "meta": {}
+  },
+  "g_c2_c4_chain": {
+    "schemaVersion": "1.1",
+    "id": "t3_c2_c4_chain",
+    "name": "C2+C4 Multi-Step Lease Expiry Resume",
+    "motif": "sequential",
+    "maxSteps": 24,
+    "slots": {"s1": "", "s2": "", "s3": ""},
+    "nodes": [
+      {"id": "start", "category": "ncStart", "meta": {}},
+      {"id": "step1", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Step 1 {{prompt}}", "outputSlot": "s1", "meta": {}},
+      {"id": "step2", "category": "ncLlm", "roleId": "developer", "interlocutorId": "developer", "promptTemplate": "Step 2 {{slot:s1}}", "outputSlot": "s2", "meta": {}},
+      {"id": "step3", "category": "ncLlm", "roleId": "reviewer", "interlocutorId": "reviewer", "promptTemplate": "Step 3 {{slot:s2}}", "outputSlot": "s3", "meta": {}},
+      {"id": "end", "category": "ncEnd", "meta": {}}
+    ],
+    "edges": [
+      {"id": "e1", "from": "start", "to": "step1", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {"id": "e2", "from": "step1", "to": "step2", "kind": "mkData", "semantics": "csDirect", "meta": {}},
+      {"id": "e3", "from": "step2", "to": "step3", "kind": "mkData", "semantics": "csDirect", "meta": {}},
+      {"id": "e4", "from": "step3", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {}}
+    ],
+    "meta": {}
+  },
+  "g_c2_c5_fan": {
+    "schemaVersion": "1.1",
+    "id": "t3_c2_c5_worker",
+    "name": "C2+C5 Concurrent Lease Collision + Accounting",
+    "motif": "sequential",
+    "maxSteps": 16,
+    "slots": {"res": ""},
+    "nodes": [
+      {"id": "start", "category": "ncStart", "meta": {}},
+      {"id": "worker", "category": "ncLlm", "roleId": "architect", "interlocutorId": "architect", "promptTemplate": "Work {{prompt}}", "outputSlot": "res", "meta": {}},
+      {"id": "end", "category": "ncEnd", "meta": {}}
+    ],
+    "edges": [
+      {"id": "e1", "from": "start", "to": "worker", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {"id": "e2", "from": "worker", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {}}
+    ],
+    "meta": {}
+  },
+  "g_c4_c5_timeout": {
+    "schemaVersion": "1.1",
+    "id": "t3_c4_c5_j03",
+    "name": "C4+C5 Post-Send Timeout J03 Unknown Outcome",
+    "motif": "sequential",
+    "maxSteps": 16,
+    "slots": {"ext_out": ""},
+    "nodes": [
+      {"id": "start", "category": "ncStart", "meta": {}},
+      {"id": "ext_call", "category": "ncLlm", "roleId": "developer", "interlocutorId": "developer", "promptTemplate": "External call {{prompt}}", "outputSlot": "ext_out", "meta": {}},
+      {"id": "end", "category": "ncEnd", "meta": {}}
+    ],
+    "edges": [
+      {"id": "e1", "from": "start", "to": "ext_call", "kind": "mkControl", "semantics": "csDirect", "meta": {}},
+      {"id": "e2", "from": "ext_call", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {}}
+    ],
+    "meta": {}
+  }
+}

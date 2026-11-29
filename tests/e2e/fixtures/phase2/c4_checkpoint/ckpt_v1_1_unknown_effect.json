@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "1.1",
+  "runId": "cli-run-j03",
+  "graphId": "c4_sequential_3step",
+  "graphHash": "",
+  "step": 2,
+  "nextSeq": 10,
+  "status": "running",
+  "readyNodes": ["step_b"],
+  "completedNodes": ["start", "step_a"],
+  "activations": [
+    {
+      "activationId": {
+        "runId": "cli-run-j03",
+        "nodeId": "step_b",
+        "branch": "main",
+        "attempt": 1
+      },
+      "epoch": 1,
+      "state": "unknown"
+    }
+  ],
+  "inTransitEnvelopes": [
+    {
+      "schemaVersion": "1.1",
+      "id": "step_a-1-e2-0",
+      "kind": "data",
+      "channelId": "ch_direct",
+      "fromNode": "step_a",
+      "toNode": "step_b",
+      "step": 1,
+      "payload": {
+        "content": "step_a_done",
+        "finishReason": "stop",
+        "model": "mock-model",
+        "roleId": "architect",
+        "slot": "slot_a",
+        "toolCalls": []
+      },
+      "interlocutorId": "architect",
+      "meta": null
+    }
+  ],
+  "completedAttempts": [
+    {
+      "runId": "cli-run-j03",
+      "nodeId": "step_a",
+      "branch": "main",
+      "attempt": 1
+    }
+  ],
+  "unknownEffects": [
+    {
+      "activationId": {
+        "runId": "cli-run-j03",
+        "nodeId": "step_b",
+        "branch": "main",
+        "attempt": 1
+      },
+      "epoch": 1,
+      "effectKind": "llm",
+      "status": "unknown",
+      "reason": "timeout_after_send"
+    }
+  ],
+  "state": {
+    "schemaVersion": "1.1",
+    "version": 1,
+    "slots": {
+      "prompt": "Evaluate J03 unknown outcome",
+      "slot_a": "step_a_done",
+      "slot_b": null,
+      "slot_c": null
+    }
+  },
+  "channelStates": {
+    "schemaVersion": "1.1",
+    "pendingInbox": [
+      {
+        "nodeId": "step_b",
+        "envelopes": [
+          {
+            "schemaVersion": "1.1",
+            "id": "step_a-1-e2-0",
+            "kind": "data",
+            "channelId": "ch_direct",
+            "fromNode": "step_a",
+            "toNode": "step_b",
+            "step": 1,
+            "payload": {
+              "content": "step_a_done",
+              "finishReason": "stop",
+              "model": "mock-model",
+              "roleId": "architect",
+              "slot": "slot_a",
+              "toolCalls": []
+            },
+            "interlocutorId": "architect",
+            "meta": null
+          }
+        ]
+      }
+    ],
+    "router": {
+      "schemaVersion": "1.1",
+      "buckets": [
+        {
+          "channelId": "ch_direct",
+          "queue": [],
+          "latestItems": [],
+          "barrierReceived": []
+        }
+      ]
+    }
+  }
+}

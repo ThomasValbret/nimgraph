@@ -1,0 +1,58 @@
+{
+  "meta": {},
+  "edges": [
+    {"channelId": "ch", "fromNode": "start", "id": "e1", "kind": "control", "toNode": "llm"},
+    {
+      "payloadContract": {
+        "root": {
+          "optional": {"round": {"max": 5, "min": 0, "type": "int"}},
+          "required": {
+            "toolCalls": {"items": {"required": {"id": {"type": "string"}}, "type": "object"}, "type": "array"},
+            "finishReason": {"enum": ["stop", "length"], "type": "string"},
+            "content": {"type": "string"}
+          },
+          "type": "object"
+        },
+        "meta": {"z": 2, "a": 1}
+      },
+      "toNode": "end",
+      "kind": "data",
+      "id": "e2",
+      "fromNode": "llm",
+      "channelId": "ch"
+    }
+  ],
+  "nodes": [
+    {"category": "start", "id": "start"},
+    {
+      "payloadContract": {
+        "root": {
+          "optional": {"round": {"max": 5, "min": 0, "type": "int"}},
+          "required": {
+            "toolCalls": {"items": {"required": {"id": {"type": "string"}}, "type": "object"}, "type": "array"},
+            "finishReason": {"enum": ["stop", "length"], "type": "string"},
+            "content": {"type": "string"}
+          },
+          "type": "object"
+        },
+        "meta": {"z": 2, "a": 1}
+      },
+      "config": {"outputSlot": "out"},
+      "writes": ["out"],
+      "roleId": "architect",
+      "category": "llm",
+      "id": "llm"
+    },
+    {"category": "end", "id": "end"}
+  ],
+  "channels": [{"semantics": "direct", "id": "ch"}],
+  "slots": [
+    {"defaultValue": "canon", "slotType": "string", "id": "prompt"},
+    {"slotType": "string", "id": "out"}
+  ],
+  "maxSteps": 16,
+  "motif": "sequential",
+  "name": "C1 Canonical Graph",
+  "id": "c1_canon",
+  "schemaVersion": "1.1"
+}

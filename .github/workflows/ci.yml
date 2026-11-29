@@ -1,0 +1,87 @@
+name: CI Offline Qualification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Nim >= 2.4.0
+        uses: jiro4989/setup-nim-action@v1
+        with:
+          nim-version: '2.4.2'
+
+      - name: Verify Nim version >= 2.4.0
+        run: |
+          nim --version
+          python3 -c '
+          import re, subprocess, sys
+          out = subprocess.check_output(["nim", "--version"], text=True)
+          m = re.search(r"Version\s+(\d+)\.(\d+)\.(\d+)", out)
+          assert m, f"Cannot parse nim version: {out}"
+          ver = tuple(int(x) for x in m.groups())
+          assert ver >= (2, 4, 0), f"Nim >= 2.4.0 required, got {ver}"
+          print("Nim version OK:", ver)
+          '
+
+      - name: Run static blocking rules, AC3.2, and AC3.3 negative self-test
+        run: |
+          python3 tests/ci/check_rules.py
+          python3 tests/ci/check_rules.py --self-test
+
+      - name: Build binaries with zero Nim warnings
+        run: |
+          nimble build -y --offline 2>&1 | tee build.log
+          if grep -E "Warning:" build.log; then
+            echo "ERROR: Nim compiler warnings detected"
+            exit 1
+          fi
+          rm -f build.log
+
+      - name: Run standalone core tests (threads on and off)
+        run: |
+          nim c -f -r --threads:on --path:src/core tests/test_core_standalone.nim 2>&1 | tee core_on.log
+          ! grep -E "Warning:" core_on.log
+          nim c -f -r --threads:off --path:src/core tests/test_core_standalone.nim 2>&1 | tee core_off.log
+          ! grep -E "Warning:" core_off.log
+          rm -f core_on.log core_off.log
+
+      - name: Run optional nimagent adapter suite (-d:nimgraphNimagent)
+        run: |
+          nim c -f -r -d:nimgraphNimagent --path:src tests/test_nimagent_adapters.nim 2>&1 | tee nimagent_unit.log
+          ! grep -E "Warning:" nimagent_unit.log
+          rm -f nimagent_unit.log
+
+      - name: Run unit and integration suites
+        run: nimble test --offline
+
+      - name: Run offline 4-tier Python E2E suite
+        run: python3 tests/e2e/run_e2e.py --bin bin/orch --tier all
+
+      - name: Verify example validation and deterministic replay (C3.3, R28)
+        run: |
+          set -euo pipefail
+          for g in examples/*.json examples/spec/*.json; do
+            ./bin/orch validate "$g" --roles roles >/dev/null
+          done
+          for t in examples/spec/results/traces/*.json; do
+            ./bin/orch replay "$t" --no-color --json >/dev/null
+          done
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          ./bin/orch run examples/spec/01_sequential.json --roles roles --mode mock --no-color --trace "$tmp_dir/t1.json" >"$tmp_dir/out1.txt"
+          ./bin/orch run examples/spec/01_sequential.json --roles roles --mode mock --no-color --trace "$tmp_dir/t2.json" >"$tmp_dir/out2.txt"
+          cmp -s "$tmp_dir/t1.json" "$tmp_dir/t2.json"
+          ./bin/orch replay "$tmp_dir/t1.json" --no-color >"$tmp_dir/rep1.txt"
+          cmp -s "$tmp_dir/out1.txt" "$tmp_dir/rep1.txt"

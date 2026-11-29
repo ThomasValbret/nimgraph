@@ -49,18 +49,20 @@ proc makeTempRoot(tag: string): string =
 suite "Store (T1, T4, T5, T9, I2, R2, R12)":
   test "T1: static audit of forbidden imports and zero inheritance":
     const storeSrc = staticRead("../src/store/store.nim")
-    for pat in ["of RootObj", "of CatchableError", "of Exception"]:
-      check(not storeSrc.contains(pat))
-    for line in storeSrc.splitLines():
-      let trimmed = line.strip()
-      if trimmed.startsWith("import ") or trimmed.startsWith("from "):
-        for modName in [
-          "core", "channels", "llm", "tools", "roles", "motifs", "cli",
-          "httpclient", "threadpool", "random", "osproc", "dynlib", "sha1"
-        ]:
-          check(not trimmed.contains("/" & modName))
-          check(not trimmed.contains(" " & modName))
-          check(not trimmed.contains("," & modName))
+    const atomicSrc = staticRead("../src/store/atomic.nim")
+    for src in [storeSrc, atomicSrc]:
+      for pat in ["of RootObj", "of CatchableError", "of Exception"]:
+        check(not src.contains(pat))
+      for line in src.splitLines():
+        let trimmed = line.strip()
+        if trimmed.startsWith("import ") or trimmed.startsWith("from "):
+          for modName in [
+            "core", "channels", "llm", "tools", "roles", "motifs", "cli",
+            "httpclient", "threadpool", "random", "osproc", "dynlib", "sha1"
+          ]:
+            check(not trimmed.contains("/" & modName))
+            check(not trimmed.contains(" " & modName))
+            check(not trimmed.contains("," & modName))
 
   test "T4: schemaVersion 1.0 fail-closed enforcement on saveJson and loadJson":
     let tmpRoot = makeTempRoot("schema")
@@ -346,5 +348,95 @@ suite "Store (T1, T4, T5, T9, I2, R2, R12)":
 
       for kind, name in walkDir(tmpRoot / "store", relative = true):
         check(not name.startsWith(".nimgraph_tmp_"))
+    finally:
+      removeDir(tmpRoot)
+
+  test "C-VER-1 & C2.7: 1.0/1.1 compat, saveJsonIfAbsent, CAS, and deleteKeyIfMatch":
+    let tmpRoot = makeTempRoot("c27_cas")
+    try:
+      let st = newFileStore(tmpRoot / "store", prettyJson = false)
+      # 1.1 reader accepts 1.0; strict 1.0 reader rejects 1.1
+      check(st.saveJson("v10.json", %*{"schemaVersion": "1.0", "n": 1}).ok)
+      check(st.saveJson("v11.json", %*{"schemaVersion": "1.1", "n": 2}).ok)
+      check(st.loadJson("v10.json", "1.1").ok)
+      check(st.loadJson("v10.json", "1.0").ok)
+      check(st.loadJson("v11.json", "1.1").ok)
+      let v10ReadsV11 = st.loadJson("v11.json", "1.0")
+      check(not v10ReadsV11.ok and v10ReadsV11.error.get().kind == sekSchemaVersion)
+
+      # saveJsonIfAbsent exclusivity
+      let p1 = %*{"schemaVersion": "1.1", "epoch": 1, "owner": "w1"}
+      let p2 = %*{"schemaVersion": "1.1", "epoch": 2, "owner": "w2"}
+      check(st.saveJsonIfAbsent("leases/k1.json", p1).ok)
+      let dup = st.saveJsonIfAbsent("leases/k1.json", p2)
+      check(not dup.ok and dup.error.get().kind == sekAlreadyExists)
+      check(st.loadJson("leases/k1.json", "1.1").payload["owner"].getStr() == "w1")
+
+      # compareAndSwapJson: missing, conflict, and success
+      let casMissing = st.compareAndSwapJson("leases/missing.json", p1, p2)
+      check(not casMissing.ok and casMissing.error.get().kind == sekNotFound)
+      let casBad = st.compareAndSwapJson("leases/k1.json", p2, p2)
+      check(not casBad.ok and casBad.error.get().kind == sekConflict)
+      check(st.compareAndSwapJson("leases/k1.json", p1, p2).ok)
+      check(st.loadJson("leases/k1.json", "1.1").payload["epoch"].getInt() == 2)
+
+      # deleteKeyIfMatch: conflict vs match
+      let delBad = st.deleteKeyIfMatch("leases/k1.json", p1)
+      check(not delBad.ok and delBad.error.get().kind == sekConflict)
+      check(st.exists("leases/k1.json"))
+      check(st.deleteKeyIfMatch("leases/k1.json", p2).ok)
+      check(not st.exists("leases/k1.json"))
+
+      when compileOption("threads"):
+        type
+          RaceArg = object
+            rootDir: string
+            tid: int
+            won: bool
+        proc raceWorker(arg: ptr RaceArg) {.thread.} =
+          let s = newFileStore(arg[].rootDir, prettyJson = false)
+          let r = s.saveJsonIfAbsent("race/item.json", %*{"schemaVersion": "1.1", "winner": arg[].tid})
+          arg[].won = r.ok
+        var rArgs: array[8, RaceArg]
+        var rThreads: array[8, Thread[ptr RaceArg]]
+        for i in 0 .. 7:
+          rArgs[i] = RaceArg(rootDir: tmpRoot / "store", tid: i, won: false)
+        for i in 0 .. 7:
+          createThread(rThreads[i], raceWorker, addr rArgs[i])
+        joinThreads(rThreads)
+        var winCount = 0
+        for i in 0 .. 7:
+          if rArgs[i].won: inc winCount
+        check(winCount == 1)
+
+        type
+          CasArg = object
+            rootDir: string
+            tid: int
+            expected: string
+            won: bool
+        proc casWorker(arg: ptr CasArg) {.thread.} =
+          let s = newFileStore(arg[].rootDir, prettyJson = false)
+          let r = s.compareAndSwapJson("race/cas.json", parseJson(arg[].expected),
+            %*{"schemaVersion": "1.1", "epoch": 2, "winner": arg[].tid})
+          arg[].won = r.ok
+        let initCas = %*{"schemaVersion": "1.1", "epoch": 1}
+        check(st.saveJsonIfAbsent("race/cas.json", initCas).ok)
+        var cArgs: array[6, CasArg]
+        var cThreads: array[6, Thread[ptr CasArg]]
+        for i in 0 .. 5:
+          cArgs[i] = CasArg(rootDir: tmpRoot / "store", tid: i, expected: $initCas, won: false)
+        for i in 0 .. 5:
+          createThread(cThreads[i], casWorker, addr cArgs[i])
+        joinThreads(cThreads)
+        var casWins = 0
+        for i in 0 .. 5:
+          if cArgs[i].won: inc casWins
+        check(casWins == 1)
+
+      let keysRes = st.listKeys()
+      check(keysRes.ok)
+      for k in keysRes.keys:
+        check(not k.endsWith(".nimgraph_lock"))
     finally:
       removeDir(tmpRoot)

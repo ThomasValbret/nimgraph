@@ -1,0 +1,25 @@
+{
+  "allowedTools": ["doc_index", "doc_search"],
+  "color": "cyan",
+  "id": "architect",
+  "interlocutorId": "architect",
+  "maxTokens": 128,
+  "meta": {
+    "role": "architecture"
+  },
+  "model": "mock-model",
+  "name": "System Architect",
+  "outputContract": {
+    "type": "object",
+    "required": {
+      "content": { "type": "string" },
+      "finishReason": { "type": "string" },
+      "model": { "type": "string" },
+      "roleId": { "type": "string" },
+      "slot": { "type": "string" },
+      "toolCalls": { "type": "array" }
+    }
+  },
+  "schemaVersion": "1.1",
+  "systemPrompt": "You are a deterministic Phase 2 architect role."
+}

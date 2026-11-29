@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Catalogue d'outils d'équipe de développement confinés au workspace (SPEC 8.3, R21, R29).
 import std/[algorithm, json, monotimes, os, osproc, posix, sets, streams, strtabs, strutils, times]
 import ./types

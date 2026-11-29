@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c1_role_oc",
+  "name": "C1 Role outputContract",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": [
+    {"id": "prompt", "slotType": "string", "defaultValue": "audit"},
+    {"id": "audit_result", "slotType": "string"}
+  ],
+  "channels": [{"id": "ch", "semantics": "direct"}],
+  "nodes": [
+    {"id": "start", "category": "start"},
+    {"id": "aud", "category": "llm", "roleId": "structured_auditor", "writes": ["audit_result"], "config": {"outputSlot": "audit_result"}},
+    {"id": "end", "category": "end"}
+  ],
+  "edges": [
+    {"id": "e1", "fromNode": "start", "toNode": "aud", "kind": "control", "channelId": "ch"},
+    {"id": "e2", "fromNode": "aud", "toNode": "end", "kind": "data", "channelId": "ch"}
+  ],
+  "meta": {}
+}

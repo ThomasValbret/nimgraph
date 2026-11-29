@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "1.0",
+  "id": "c11_all_factories",
+  "name": "C11 All Role Factory Categories Integration",
+  "motif": "fanOutFanIn",
+  "maxSteps": 32,
+  "slots": {
+    "route_mode": "all",
+    "sub_out": ""
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "route_gate",
+      "category": "ncRouter",
+      "reads": ["route_mode"],
+      "routes": [
+        { "whenSlot": "route_mode", "equals": "all", "target": "fan_hub" },
+        { "whenSlot": "route_mode", "equals": "skip", "target": "end" }
+      ],
+      "meta": {}
+    },
+    {
+      "id": "fan_hub",
+      "category": "ncMerge",
+      "mergeMode": "passthrough",
+      "meta": {}
+    },
+    {
+      "id": "llm_node",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Factory LLM check: {{prompt}}",
+      "outputSlot": "llm_out",
+      "meta": {}
+    },
+    {
+      "id": "tool_node",
+      "category": "ncTool",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "toolName": "dev_file_list",
+      "toolArgs": { "path": "." },
+      "outputSlot": "tool_out",
+      "meta": {}
+    },
+    {
+      "id": "sub_node",
+      "category": "ncSubgraph",
+      "writes": ["sub_out"],
+      "outputMap": { "sub_out": "inner_ans" },
+      "meta": {
+        "subgraph": {
+          "schemaVersion": "1.0",
+          "id": "c11_inner_sub",
+          "maxSteps": 16,
+          "slots": { "prompt": "", "inner_ans": "" },
+          "nodes": [
+            { "id": "s_start", "category": "ncStart", "meta": {} },
+            {
+              "id": "s_rev",
+              "category": "ncLlm",
+              "roleId": "reviewer",
+              "interlocutorId": "reviewer",
+              "promptTemplate": "Factory Subgraph check: {{prompt}}",
+              "outputSlot": "inner_ans",
+              "meta": {}
+            },
+            { "id": "s_end", "category": "ncEnd", "meta": {} }
+          ],
+          "edges": [
+            { "id": "se1", "from": "s_start", "to": "s_rev", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+            { "id": "se2", "from": "s_rev", "to": "s_end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+          ],
+          "meta": {}
+        }
+      }
+    },
+    {
+      "id": "final_merge",
+      "category": "ncMerge",
+      "outputSlot": "merged_all",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "route_gate", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "route_gate", "to": "fan_hub", "kind": "mkControl", "semantics": "csDirect", "slotId": "route_mode", "meta": {} },
+    { "id": "e3", "from": "route_gate", "to": "end", "kind": "mkControl", "semantics": "csDirect", "slotId": "route_mode", "meta": {} },
+    { "id": "e4", "from": "fan_hub", "to": "llm_node", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e5", "from": "fan_hub", "to": "tool_node", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e6", "from": "fan_hub", "to": "sub_node", "kind": "mkControl", "semantics": "csBroadcast", "meta": {} },
+    { "id": "e7", "from": "llm_node", "to": "final_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e8", "from": "tool_node", "to": "final_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e9", "from": "sub_node", "to": "final_merge", "kind": "mkData", "semantics": "csBarrier", "meta": {} },
+    { "id": "e10", "from": "final_merge", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0",
+  "runId": "cli-run",
+  "graphId": "c4_sequential_3step_v1",
+  "step": 2,
+  "nextSeq": 8,
+  "status": "running",
+  "readyNodes": ["step_b"],
+  "completedNodes": ["start", "step_a"],
+  "state": {
+    "schemaVersion": "1.0",
+    "version": 1,
+    "slots": {
+      "prompt": "v1 forward read",
+      "slot_a": "step_a_v1_output",
+      "slot_b": null,
+      "slot_c": null
+    }
+  },
+  "channelStates": {
+    "schemaVersion": "1.0",
+    "pendingInbox": [
+      {
+        "nodeId": "step_b",
+        "envelopes": [
+          {
+            "schemaVersion": "1.0",
+            "id": "step_a-1-e2-0",
+            "kind": "data",
+            "channelId": "ch_direct",
+            "fromNode": "step_a",
+            "toNode": "step_b",
+            "step": 1,
+            "payload": {
+              "content": "step_a_v1_output",
+              "finishReason": "stop",
+              "model": "mock-model",
+              "roleId": "architect",
+              "slot": "slot_a",
+              "toolCalls": []
+            },
+            "interlocutorId": "architect",
+            "meta": null
+          }
+        ]
+      }
+    ],
+    "router": {
+      "schemaVersion": "1.0",
+      "buckets": [
+        {
+          "channelId": "ch_direct",
+          "queue": [],
+          "latestItems": [],
+          "barrierReceived": []
+        }
+      ]
+    }
+  }
+}

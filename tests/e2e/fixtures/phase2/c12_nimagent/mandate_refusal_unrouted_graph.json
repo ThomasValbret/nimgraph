@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c12_mandate_refusal_unrouted",
+  "name": "C12 Mandate Refusal Unrouted Graph",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "tool_exec",
+      "category": "ncTool",
+      "roleId": "researcher",
+      "interlocutorId": "researcher",
+      "toolName": "dev_shell",
+      "toolArgs": { "cmd": "echo forbidden_mandate" },
+      "writes": ["tool_result"],
+      "outputSlot": "tool_result",
+      "meta": { "adapter": "nimagentToolProvider", "mandateRefusal": true }
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "tool_exec", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "tool_exec", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": { "clause": "AC12.2" }
+}

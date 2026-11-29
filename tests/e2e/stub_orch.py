@@ -17,7 +17,8 @@ import unicodedata
 from urllib.parse import urlparse
 
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
+SUPPORTED_SCHEMA_VERSIONS = ("1.0", "1.1")
 CLOSED_NODE_CATEGORIES = (
     "ncStart",
     "ncEnd",
@@ -173,10 +174,10 @@ def _load_json_strict(path: Path, expected_kind: str) -> tuple[dict | None, str 
     sv = data.get("schemaVersion")
     if sv is None:
         return None, f"Missing required schemaVersion in {expected_kind}: {path}"
-    if not isinstance(sv, str) or sv != SCHEMA_VERSION:
+    if not isinstance(sv, str) or sv not in SUPPORTED_SCHEMA_VERSIONS:
         return (
             None,
-            f"Unsupported schemaVersion {sv!r} in {expected_kind} (expected {SCHEMA_VERSION!r}): {path}",
+            f"Unsupported schemaVersion {sv!r} in {expected_kind} (expected '1.0' or '1.1'): {path}",
         )
     return data, None
 

@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Client LLM de rejeu déterministe versionné (I2, R9, R12, R28, SPEC 8.3).
 import std/[locks, json, options, os, unicode, math]
 import ./types

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.1",
+  "id": "architect",
+  "name": "Adapter Architect",
+  "interlocutorId": "architect",
+  "color": "cyan",
+  "systemPrompt": "Analyze architecture concisely and deterministically.",
+  "model": "mock-model",
+  "allowedTools": ["doc_index", "doc_search"],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": { "type": "string" },
+        "finishReason": { "type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"] },
+        "model": { "type": "string" },
+        "roleId": { "type": "string" },
+        "slot": { "type": "string" },
+        "toolCalls": { "type": "array" }
+      }
+    },
+    "meta": { "semanticRole": "draft" }
+  },
+  "meta": { "role": "architect" }
+}

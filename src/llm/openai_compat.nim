@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Client LLM compatible OpenAI (/v1/chat/completions) avec streaming SSE et garde budgétaire (I1, R36, R37, SPEC 8.3).
 import std/[json, options, strutils, algorithm, tables]
 import ./[types, keys, budget]
@@ -13,6 +14,9 @@ type
     pricing*: Option[ModelPricing]
     transport*: Option[HttpTransport]
     extraSecrets*: seq[string]
+    accountingPort*: Option[LlmAccountingPort]
+    retryEnabled*: bool = true
+    maxTransportRetries*: int = 1
 
   StreamToolBuilder = object
     index: int64
@@ -497,37 +501,15 @@ proc invokeOpenAi(cfg: OpenAiCompatConfig, effectiveModel, effectiveBase: string
                   effectiveBudget: BudgetTracker, transport: HttpTransport,
                   allSecrets: seq[string], req: LlmRequest, onChunk: LlmChunkProc,
                   streaming: bool): LlmResult {.gcsafe.} =
-  if (not cfg.allowUnauthenticated) and cfg.apiKey.isEmpty:
-    result = llmErr(makeLlmError(lekAuth, "errMissingOpenAiApiKey", "OpenAI-compatible API key must not be empty"))
-    return
   let callModel = if req.model.len > 0: req.model else: effectiveModel
-  if callModel.len == 0:
-    result = llmErr(makeLlmError(lekInvalidRequest, "errMissingModel", "Model name must not be empty"))
-    return
-  if effectiveBase.len == 0:
-    result = llmErr(makeLlmError(lekInvalidRequest, "errMissingBaseUrl", "Base URL must not be empty"))
-    return
-
   let effectivePricing = if cfg.pricing.isSome: cfg.pricing.get() else: pricingForModel(callModel)
-  let est = estimateRequestWorstCase(req, effectivePricing)
-  let resv = reserveCall(effectiveBudget, est.worstEur)
-  if not resv.ok:
-    result = llmErr(resv.error.get())
-    return
-  let reservedEur = resv.reservedEur
-
   let bodyJson = buildOpenAiRequestBody(req, callModel, streaming)
   var hdrs: seq[HttpHeaderPair] = @[(key: "Content-Type", value: "application/json")]
   if not cfg.apiKey.isEmpty:
     hdrs.add((key: "Authorization", value: "Bearer " & cfg.apiKey.unsafeReveal()))
-
-  let reqTimeout = if req.timeoutMs > 0:
-                     req.timeoutMs
-                   elif cfg.timeoutMs > 0:
-                     cfg.timeoutMs
-                   else:
-                     60000
-
+  let reqTimeout = if req.timeoutMs > 0: req.timeoutMs
+                   elif cfg.timeoutMs > 0: cfg.timeoutMs
+                   else: 60000
   let httpReq = HttpRequest(
     httpMethod: "POST",
     url: effectiveBase & "/chat/completions",
@@ -536,40 +518,42 @@ proc invokeOpenAi(cfg: OpenAiCompatConfig, effectiveModel, effectiveBase: string
     timeoutMs: reqTimeout
   )
 
-  let httpRes = transport.send(httpReq)
-  if not httpRes.ok:
-    releaseReservation(effectiveBudget, reservedEur)
-    var err = if httpRes.error.isSome:
-                httpRes.error.get()
-              else:
-                makeLlmError(lekNetwork, "errOpenAiTransport", "HTTP transport failed")
-    err.message = redactSecrets(err.message, allSecrets)
-    result = llmErr(err)
-    return
-
-  if httpRes.response.statusCode < 200 or httpRes.response.statusCode >= 300:
-    releaseReservation(effectiveBudget, reservedEur)
-    result = llmErr(mapOpenAiHttpError(httpRes.response.statusCode, httpRes.response.body, allSecrets))
-    return
-
-  var parsedRes = if streaming:
-                    parseOpenAiSseBody(httpRes.response.body, callModel, onChunk, allSecrets)
-                  else:
-                    parseOpenAiResponse(httpRes.response.body, callModel, allSecrets)
-  if not parsedRes.ok:
-    releaseReservation(effectiveBudget, reservedEur)
-    result = parsedRes
-    return
-
-  var resp = parsedRes.response
-  let actualEur = estimateCostEur(resp.usage.inputTokens, resp.usage.outputTokens, effectivePricing)
-  resp.usage.estimatedCostEur = actualEur
-  let commitErr = commitCall(effectiveBudget, reservedEur, resp.usage, effectivePricing)
-  if commitErr.isSome:
-    result = llmErr(commitErr.get())
-    return
-
-  result = llmOk(resp)
+  result = executeWithAttemptAccounting(
+    effectiveBudget,
+    cfg.accountingPort,
+    req,
+    effectivePricing,
+    cfg.retryEnabled,
+    cfg.maxTransportRetries,
+    preValidate = proc(): Option[LlmError] {.gcsafe.} =
+      if (not cfg.allowUnauthenticated) and cfg.apiKey.isEmpty:
+        result = some(makeLlmError(lekAuth, "errMissingOpenAiApiKey", "OpenAI-compatible API key must not be empty"))
+      elif callModel.len == 0:
+        result = some(makeLlmError(lekInvalidRequest, "errMissingModel", "Model name must not be empty"))
+      elif effectiveBase.len == 0:
+        result = some(makeLlmError(lekInvalidRequest, "errMissingBaseUrl", "Base URL must not be empty"))
+      else:
+        result = none(LlmError)
+    ,
+    attemptCall = proc(attemptIdx: int): tuple[res: LlmResult, postSendTimeout: bool] {.gcsafe.} =
+      discard attemptIdx
+      let httpRes = transport.send(httpReq)
+      if not httpRes.ok:
+        var err = if httpRes.error.isSome: httpRes.error.get()
+                  else: makeLlmError(lekNetwork, "errOpenAiTransport", "HTTP transport failed")
+        err.message = redactSecrets(err.message, allSecrets)
+        result = (res: llmErr(err), postSendTimeout: err.kind == lekTimeout)
+        return
+      if httpRes.response.statusCode < 200 or httpRes.response.statusCode >= 300:
+        result = (res: llmErr(mapOpenAiHttpError(httpRes.response.statusCode, httpRes.response.body, allSecrets)),
+                  postSendTimeout: false)
+        return
+      let parsedRes = if streaming:
+                        parseOpenAiSseBody(httpRes.response.body, callModel, onChunk, allSecrets)
+                      else:
+                        parseOpenAiResponse(httpRes.response.body, callModel, allSecrets)
+      result = (res: parsedRes, postSendTimeout: false)
+  )
 
 proc newOpenAiCompatibleLlmClient*(cfg: OpenAiCompatConfig): LlmClient =
   ## Construit un client LLM compatible OpenAI protégé par BudgetTracker < 10 EUR (I1, R36, R37).

@@ -18,9 +18,12 @@ if str(E2E_DIR) not in sys.path:
 
 from cases import tier1_features, tier2_boundaries, tier3_pairwise, tier4_scenarios
 from harness import REPO_ROOT, STUB_PATH, TargetConfig, TestCase
+import run_phase2_e2e
 
 
-def collect_cases(tier_arg: str) -> list[TestCase]:
+def collect_cases(tier_arg: str, include_phase2: bool = True, clause_arg: str | None = None) -> list[TestCase]:
+    if clause_arg and include_phase2:
+        return run_phase2_e2e.collect_cases(tier_arg, clause_arg=clause_arg)
     all_cases = (
         tier1_features.get_cases()
         + tier2_boundaries.get_cases()
@@ -28,9 +31,13 @@ def collect_cases(tier_arg: str) -> list[TestCase]:
         + tier4_scenarios.get_cases()
     )
     if tier_arg == "all":
-        return all_cases
-    tier_num = int(tier_arg)
-    return [c for c in all_cases if c.tier == tier_num]
+        selected = all_cases
+    else:
+        tier_num = int(tier_arg)
+        selected = [c for c in all_cases if c.tier == tier_num]
+    if include_phase2:
+        selected.extend(run_phase2_e2e.collect_cases(tier_arg, clause_arg=clause_arg))
+    return selected
 
 
 def _is_executable_file(path: Path) -> bool:
@@ -81,13 +88,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="nimgraph opaque-box 4-tier E2E test runner")
     parser.add_argument("--bin", dest="bin_path", default=None, help="Path to compiled orch/nimgraph binary")
     parser.add_argument("--tier", choices=("1", "2", "3", "4", "all"), default="all", help="Tier to execute")
+    parser.add_argument("--clause", default=None, help="Optional Phase 2 clause filter")
     parser.add_argument("--self-test", action="store_true", help="Run against tests/e2e/stub_orch.py")
     parser.add_argument("--list", action="store_true", help="List all test cases and exit")
     parser.add_argument("--json-report", default=None, help="Write JSON report to path")
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose per-test output")
     args = parser.parse_args(argv)
 
-    cases = collect_cases(args.tier)
+    cases = collect_cases(args.tier, include_phase2=not args.self_test, clause_arg=args.clause)
 
     if args.list:
         for c in cases:

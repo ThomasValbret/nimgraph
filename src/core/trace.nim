@@ -136,13 +136,27 @@ proc traceToJson*(t: TraceFile): JsonNode =
   obj["status"] = %($t.status)
   result = canonicalJson(obj)
 
+proc runtimeErrorFromJson*(node: JsonNode, schemaVersion: string): tuple[err: RuntimeError, issue: Option[ValidationIssue]] =
+  ## Décode un RuntimeError en rejetant ekStale sur schemaVersion == "1.0" (C-VER-1.2, T2-P2-VER-02).
+  var zeroErr = RuntimeError()
+  let baseRes = types.runtimeErrorFromJson(node)
+  if baseRes.issue.isSome:
+    result = baseRes
+    return
+  if schemaVersion == "1.0" and baseRes.err.kind == ekStale:
+    result = (zeroErr, some(makeIssue("I2/R9", "errVersionFieldMismatch",
+      "ErrorKind 'stale' requires schemaVersion '1.1' (rejected on '1.0')")))
+    return
+  result = baseRes
+
 proc traceFromJson*(node: JsonNode): tuple[trace: TraceFile, issue: Option[ValidationIssue]] =
-  ## Décode une TraceFile depuis JSON en vérifiant schemaVersion == "1.0" (I2, R9, R28).
+  ## Décode une TraceFile depuis JSON en vérifiant schemaVersion ("1.0" ou "1.1", I2, R9, R28, C-VER-1).
   var zeroT = TraceFile()
   let verIssue = checkSchemaVersion(node)
   if verIssue.isSome:
     result = (zeroT, verIssue)
     return
+  let ver = node["schemaVersion"].getStr()
   if not node.hasKey("runId") or node["runId"].kind != JString or
      not node.hasKey("graphId") or node["graphId"].kind != JString or
      not node.hasKey("status") or node["status"].kind != JString or
@@ -151,9 +165,24 @@ proc traceFromJson*(node: JsonNode): tuple[trace: TraceFile, issue: Option[Valid
      not node.hasKey("finalState") or not (node["finalState"].kind in {JObject, JNull}):
     result = (zeroT, some(makeIssue("R28", "errMalformedTraceFile", "TraceFile missing required fields")))
     return
+  if ver == "1.0":
+    if node["initialState"].kind == JObject and node["initialState"].hasKey("schemaVersion"):
+      let initVer = checkStrictSchemaVersion(node["initialState"], "1.0")
+      if initVer.isSome:
+        result = (zeroT, initVer)
+        return
+    if node["finalState"].kind == JObject and node["finalState"].hasKey("schemaVersion"):
+      let finVer = checkStrictSchemaVersion(node["finalState"], "1.0")
+      if finVer.isSome:
+        result = (zeroT, finVer)
+        return
   let statusOpt = parseRunStatus(node["status"].getStr())
   if statusOpt.isNone:
     result = (zeroT, some(makeIssue("R28", "errInvalidRunStatus", "Unknown TraceFile.status")))
+    return
+  if ver == "1.0" and statusOpt.get() == rsWaiting:
+    result = (zeroT, some(makeIssue("I2/R9", "errVersionFieldMismatch",
+      "RunStatus 'waiting' requires schemaVersion '1.1' (rejected on '1.0')")))
     return
   var records: seq[TraceRecord] = @[]
   for item in node["records"].items:
@@ -161,6 +190,12 @@ proc traceFromJson*(node: JsonNode): tuple[trace: TraceFile, issue: Option[Valid
     if recRes.issue.isSome:
       result = (zeroT, recRes.issue)
       return
+    if ver == "1.0" and recRes.record.kind == teError and recRes.record.details.kind == JObject and
+       recRes.record.details.hasKey("kind"):
+      let recErrRes = runtimeErrorFromJson(recRes.record.details, ver)
+      if recErrRes.issue.isSome and recErrRes.issue.get().clause == "I2/R9":
+        result = (zeroT, recErrRes.issue)
+        return
     records.add(recRes.record)
   var infoEvs: seq[InfoEvent] = @[]
   if node.hasKey("infoEvents"):
@@ -176,7 +211,7 @@ proc traceFromJson*(node: JsonNode): tuple[trace: TraceFile, issue: Option[Valid
   var errOpt = none(RuntimeError)
   if node.hasKey("error"):
     if node["error"].kind == JObject:
-      let errRes = runtimeErrorFromJson(node["error"])
+      let errRes = runtimeErrorFromJson(node["error"], ver)
       if errRes.issue.isSome:
         result = (zeroT, errRes.issue)
         return
@@ -192,7 +227,7 @@ proc traceFromJson*(node: JsonNode): tuple[trace: TraceFile, issue: Option[Valid
     gHash = node["graphHash"].getStr()
   let metaVal = if node.hasKey("meta"): canonicalJson(node["meta"]) else: newJNull()
   result = (TraceFile(
-    schemaVersion: node["schemaVersion"].getStr(),
+    schemaVersion: ver,
     runId: RunId(node["runId"].getStr()),
     graphId: node["graphId"].getStr(),
     graphHash: gHash,

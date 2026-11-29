@@ -13,6 +13,7 @@ type
     response*: LlmResponse
     chunks*: seq[string]
     error*: Option[LlmError]
+    postSend*: bool
 
   MockLlmConfig* = object
     model*: string
@@ -21,6 +22,10 @@ type
     defaultResponse*: LlmResponse
     streamChunkSize*: int
     budget*: BudgetTracker
+    accountingPort*: Option[LlmAccountingPort]
+    retryEnabled*: bool = true
+    maxTransportRetries*: int = 1
+    simulatePostSendTimeout*: bool = false
 
   MockStateObj = object
     lock: Lock
@@ -28,6 +33,9 @@ type
     cursor: int
 
   MockState = ref MockStateObj
+
+  MockChunkBox = ref object
+    chunks: seq[string]
 
 proc `=destroy`(s: MockStateObj) =
   if s.initialized:
@@ -98,85 +106,94 @@ proc executeMock(cfg: MockLlmConfig, st: MockState, effectiveModel: string,
                  req: LlmRequest, onChunk: LlmChunkProc, streaming: bool): LlmResult {.gcsafe.} =
   let reqModel = if req.model.len > 0: req.model else: effectiveModel
   let pricing = pricingForModel(reqModel)
-  var reservedEur = 0.0
-  if not cfg.budget.isNil:
-    let est = estimateRequestWorstCase(req, pricing)
-    let resv = reserveCall(cfg.budget, est.worstEur)
-    if not resv.ok:
-      result = llmErr(resv.error.get())
-      return
-    reservedEur = resv.reservedEur
+  let chunkBox = MockChunkBox()
 
-  var matchedRule = MockRule()
-  var hasMatch = false
-  case cfg.mode
-  of mmSequence:
-    var idx = 0
-    acquire(st.lock)
-    try:
-      idx = st.cursor
-      if idx < cfg.rules.len:
-        st.cursor = idx + 1
-    finally:
-      release(st.lock)
-    if idx < cfg.rules.len:
-      matchedRule = cfg.rules[idx]
-      hasMatch = true
-    elif cfg.defaultResponse.content.len > 0 or cfg.defaultResponse.toolCalls.len > 0 or
-         cfg.defaultResponse.finishReason.len > 0:
-      matchedRule = MockRule(response: cfg.defaultResponse)
-      hasMatch = true
-    else:
-      if not cfg.budget.isNil:
-        releaseReservation(cfg.budget, reservedEur)
-      result = llmErr(makeLlmError(lekNotFound, "errMockExhausted", "Mock sequence rules exhausted"))
-      return
-  of mmPattern:
-    let haystack = allRequestText(req)
-    for r in cfg.rules:
-      if r.containsText.len == 0 or haystack.contains(r.containsText):
-        matchedRule = r
+  let execRes = executeWithAttemptAccounting(
+    cfg.budget,
+    cfg.accountingPort,
+    req,
+    pricing,
+    cfg.retryEnabled,
+    cfg.maxTransportRetries,
+    preValidate = proc(): Option[LlmError] {.gcsafe.} =
+      result = none(LlmError)
+    ,
+    attemptCall = proc(attemptIdx: int): tuple[res: LlmResult, postSendTimeout: bool] {.gcsafe.} =
+      discard attemptIdx
+      if cfg.simulatePostSendTimeout:
+        result = (
+          res: llmErr(makeLlmError(lekTimeout, "errMockPostSendTimeout",
+            "Simulated post-send timeout", retryable = true)),
+          postSendTimeout: true
+        )
+        return
+
+      var matchedRule = MockRule()
+      var hasMatch = false
+      case cfg.mode
+      of mmSequence:
+        var idx = 0
+        acquire(st.lock)
+        try:
+          idx = st.cursor
+          if idx < cfg.rules.len:
+            st.cursor = idx + 1
+        finally:
+          release(st.lock)
+        if idx < cfg.rules.len:
+          matchedRule = cfg.rules[idx]
+          hasMatch = true
+        elif cfg.defaultResponse.content.len > 0 or cfg.defaultResponse.toolCalls.len > 0 or
+             cfg.defaultResponse.finishReason.len > 0:
+          matchedRule = MockRule(response: cfg.defaultResponse)
+          hasMatch = true
+        else:
+          result = (
+            res: llmErr(makeLlmError(lekNotFound, "errMockExhausted", "Mock sequence rules exhausted")),
+            postSendTimeout: false
+          )
+          return
+      of mmPattern:
+        let haystack = allRequestText(req)
+        for r in cfg.rules:
+          if r.containsText.len == 0 or haystack.contains(r.containsText):
+            matchedRule = r
+            hasMatch = true
+            break
+        if not hasMatch:
+          matchedRule = MockRule(response: cfg.defaultResponse)
+          hasMatch = true
+      of mmEcho:
+        let echoed = lastUserOrCombinedText(req)
+        matchedRule = MockRule(
+          response: LlmResponse(
+            model: reqModel,
+            content: echoed,
+            finishReason: "stop"
+          )
+        )
         hasMatch = true
-        break
-    if not hasMatch:
-      matchedRule = MockRule(response: cfg.defaultResponse)
-      hasMatch = true
-  of mmEcho:
-    let echoed = lastUserOrCombinedText(req)
-    matchedRule = MockRule(
-      response: LlmResponse(
-        model: reqModel,
-        content: echoed,
-        finishReason: "stop"
-      )
-    )
-    hasMatch = true
 
-  if matchedRule.error.isSome:
-    if not cfg.budget.isNil:
-      releaseReservation(cfg.budget, reservedEur)
-    result = llmErr(matchedRule.error.get())
-    return
+      if matchedRule.error.isSome:
+        result = (res: llmErr(matchedRule.error.get()), postSendTimeout: matchedRule.postSend)
+        return
 
-  var resp = matchedRule.response
-  fillSyntheticUsage(resp, req, reqModel)
+      var resp = matchedRule.response
+      fillSyntheticUsage(resp, req, reqModel)
+      if streaming and not onChunk.isNil:
+        chunkBox.chunks = if matchedRule.chunks.len > 0:
+                            matchedRule.chunks
+                          else:
+                            splitUtf8Chunks(resp.content, cfg.streamChunkSize)
+      result = (res: llmOk(resp), postSendTimeout: false)
+  )
 
-  if not cfg.budget.isNil:
-    let commitErr = commitCall(cfg.budget, reservedEur, resp.usage, pricing)
-    if commitErr.isSome:
-      result = llmErr(commitErr.get())
-      return
-
-  if streaming and not onChunk.isNil:
-    let chunks = if matchedRule.chunks.len > 0:
-                   matchedRule.chunks
-                 else:
-                   splitUtf8Chunks(resp.content, cfg.streamChunkSize)
-    for c in chunks:
+  if execRes.ok and streaming and not onChunk.isNil:
+    for c in chunkBox.chunks:
       if c.len > 0:
         onChunk(c)
 
-  result = llmOk(resp)
+  result = execRes
 
 proc newMockLlmClient*(cfg: MockLlmConfig): LlmClient =
   ## Construit un client LLM mock hors-ligne selon la configuration fournie (I1, SPEC 8.3).

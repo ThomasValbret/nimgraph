@@ -14,12 +14,23 @@ type
     rng*: Rng
     clock*: Clock
     emitInfo*: proc(ev: InfoEvent) {.gcsafe.}
+    activationId*: ActivationId
+    accountingScope*: AccountingScope
+    accounting*: AccountingSink
+    preReservedMicroUsd*: int64
+    emitStream*: proc(ev: StreamEvent): Option[RuntimeError] {.gcsafe.}
+    resumeSubgraphCheckpoint*: Option[JsonNode]
+    interruptAt*: string
+    injectFault*: string
 
   NodeOutcome* = object
     deltas*: seq[Delta]
     outbound*: seq[Envelope]
     info*: seq[InfoEvent]
     err*: Option[RuntimeError]
+    unknownEffects*: seq[ExternalEffectOutcome]
+    subgraphCheckpoint*: Option[JsonNode]
+    subgraphInterrupted*: bool
 
   NodeRunner* = object
     run*: proc(ctx: NodeContext): NodeOutcome {.gcsafe.}

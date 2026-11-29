@@ -1,0 +1,31 @@
+{
+  "edges": [
+    { "from": "start", "id": "e1", "kind": "control", "meta": {}, "semantics": "broadcast", "to": "b1" },
+    { "from": "start", "id": "e2", "kind": "control", "meta": {}, "semantics": "broadcast", "to": "b2" },
+    { "from": "start", "id": "e3", "kind": "control", "meta": {}, "semantics": "broadcast", "to": "b3" },
+    { "from": "start", "id": "e4", "kind": "control", "meta": {}, "semantics": "broadcast", "to": "b4" },
+    { "from": "b1", "id": "e5", "kind": "data", "meta": {}, "semantics": "barrier", "to": "merge" },
+    { "from": "b2", "id": "e6", "kind": "data", "meta": {}, "semantics": "barrier", "to": "merge" },
+    { "from": "b3", "id": "e7", "kind": "data", "meta": {}, "semantics": "barrier", "to": "merge" },
+    { "from": "b4", "id": "e8", "kind": "data", "meta": {}, "semantics": "barrier", "to": "merge" },
+    { "from": "merge", "id": "e9", "kind": "control", "meta": {}, "semantics": "direct", "to": "end" }
+  ],
+  "id": "c5_fanout_budget",
+  "maxSteps": 32,
+  "meta": {},
+  "motif": "fanOutFanIn",
+  "name": "Phase 2 C5 Concurrent Budget Ceiling Graph",
+  "nodes": [
+    { "category": "start", "id": "start", "meta": {} },
+    { "category": "llm", "id": "b1", "interlocutorId": "architect", "meta": {}, "outputSlot": "out_1", "promptTemplate": "Branch 1: {{prompt}}", "roleId": "architect" },
+    { "category": "llm", "id": "b2", "interlocutorId": "developer", "meta": {}, "outputSlot": "out_2", "promptTemplate": "Branch 2: {{prompt}}", "roleId": "developer" },
+    { "category": "llm", "id": "b3", "interlocutorId": "reviewer", "meta": {}, "outputSlot": "out_3", "promptTemplate": "Branch 3: {{prompt}}", "roleId": "reviewer" },
+    { "category": "llm", "id": "b4", "interlocutorId": "architect", "meta": {}, "outputSlot": "out_4", "promptTemplate": "Branch 4: {{prompt}}", "roleId": "architect" },
+    { "category": "merge", "id": "merge", "meta": {}, "outputSlot": "merged_out" },
+    { "category": "end", "id": "end", "meta": {} }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "prompt": "Concurrent ceiling probe"
+  }
+}

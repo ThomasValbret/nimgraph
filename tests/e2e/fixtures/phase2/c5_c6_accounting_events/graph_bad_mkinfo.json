@@ -1,0 +1,23 @@
+{
+  "channels": [
+    { "allowedKinds": ["control", "info"], "capacity": 8, "id": "ch_info", "meta": {}, "semantics": "direct" }
+  ],
+  "edges": [
+    { "channelId": "ch_info", "from": "start", "id": "e1", "kind": "control", "meta": {}, "semantics": "direct", "to": "arch_llm" },
+    { "channelId": "ch_info", "from": "arch_llm", "id": "e2", "kind": "info", "meta": {}, "semantics": "direct", "to": "end" }
+  ],
+  "id": "c6_bad_mkinfo_1_1",
+  "maxSteps": 16,
+  "meta": {},
+  "motif": "sequential",
+  "name": "Phase 2 mkInfo Routing Violation 1.1",
+  "nodes": [
+    { "category": "start", "id": "start", "meta": {} },
+    { "category": "llm", "id": "arch_llm", "interlocutorId": "architect", "meta": {}, "outputSlot": "analysis", "promptTemplate": "Emit info", "roleId": "architect" },
+    { "category": "end", "id": "end", "meta": {} }
+  ],
+  "schemaVersion": "1.1",
+  "slots": {
+    "prompt": "Info edge forbidden"
+  }
+}

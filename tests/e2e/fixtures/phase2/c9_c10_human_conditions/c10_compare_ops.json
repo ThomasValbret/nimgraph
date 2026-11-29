@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c10_compare_ops",
+  "name": "C10 ecCompare All Six Operators",
+  "motif": "router",
+  "maxSteps": 32,
+  "slots": [
+    { "id": "prompt", "slotType": "string", "required": false, "defaultValue": "" },
+    { "id": "score", "slotType": "int", "required": true, "defaultValue": 75 },
+    { "id": "tag", "slotType": "string", "required": true, "defaultValue": "prod" },
+    { "id": "enabled", "slotType": "bool", "required": true, "defaultValue": true },
+    { "id": "cmp_out", "slotType": "any", "required": false, "defaultValue": null }
+  ],
+  "channels": [
+    {
+      "id": "ch_direct",
+      "semantics": "direct",
+      "capacity": 0,
+      "allowedKinds": ["control", "data", "error"],
+      "meta": {}
+    }
+  ],
+  "nodes": [
+    { "id": "start", "category": "start", "meta": {} },
+    { "id": "r_eq", "category": "router", "reads": ["tag"], "meta": {} },
+    { "id": "r_ne", "category": "router", "reads": ["tag"], "meta": {} },
+    { "id": "r_lt", "category": "router", "reads": ["score"], "meta": {} },
+    { "id": "r_le", "category": "router", "reads": ["score"], "meta": {} },
+    { "id": "r_gt", "category": "router", "reads": ["score"], "meta": {} },
+    { "id": "r_ge", "category": "router", "reads": ["score", "enabled"], "meta": {} },
+    {
+      "id": "pass_tool",
+      "category": "tool",
+      "toolName": "dev_file_write",
+      "toolArgs": { "path": "compare_ok.txt", "content": "all_six_ops_ok" },
+      "writes": ["cmp_out"],
+      "outputSlot": "cmp_out",
+      "meta": {}
+    },
+    {
+      "id": "fail_tool",
+      "category": "tool",
+      "toolName": "dev_file_write",
+      "toolArgs": { "path": "compare_fail.txt", "content": "op_mismatch" },
+      "writes": ["cmp_out"],
+      "outputSlot": "cmp_out",
+      "meta": {}
+    },
+    { "id": "end", "category": "end", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e0", "from": "start", "to": "r_eq", "kind": "control", "channelId": "ch_direct", "meta": {} },
+    { "id": "e1_1_pass", "from": "r_eq", "to": "r_ne", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "compare", "slotId": "tag", "op": "==", "value": "prod" }, "meta": {} },
+    { "id": "e1_2_fail", "from": "r_eq", "to": "fail_tool", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "always" }, "meta": {} },
+    { "id": "e2_1_pass", "from": "r_ne", "to": "r_lt", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "compare", "slotId": "tag", "op": "!=", "value": "dev" }, "meta": {} },
+    { "id": "e2_2_fail", "from": "r_ne", "to": "fail_tool", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "always" }, "meta": {} },
+    { "id": "e3_1_pass", "from": "r_lt", "to": "r_le", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "compare", "slotId": "score", "op": "<", "value": 100 }, "meta": {} },
+    { "id": "e3_2_fail", "from": "r_lt", "to": "fail_tool", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "always" }, "meta": {} },
+    { "id": "e4_1_pass", "from": "r_le", "to": "r_gt", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "compare", "slotId": "score", "op": "<=", "value": 75 }, "meta": {} },
+    { "id": "e4_2_fail", "from": "r_le", "to": "fail_tool", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "always" }, "meta": {} },
+    { "id": "e5_1_pass", "from": "r_gt", "to": "r_ge", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "compare", "slotId": "score", "op": ">", "value": 70 }, "meta": {} },
+    { "id": "e5_2_fail", "from": "r_gt", "to": "fail_tool", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "always" }, "meta": {} },
+    { "id": "e6_1_pass", "from": "r_ge", "to": "pass_tool", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "compare", "slotId": "score", "op": ">=", "value": 75 }, "meta": {} },
+    { "id": "e6_2_fail", "from": "r_ge", "to": "fail_tool", "kind": "control", "channelId": "ch_direct", "condition": { "kind": "always" }, "meta": {} },
+    { "id": "e_end_p", "from": "pass_tool", "to": "end", "kind": "control", "channelId": "ch_direct", "meta": {} },
+    { "id": "e_end_f", "from": "fail_tool", "to": "end", "kind": "control", "channelId": "ch_direct", "meta": {} }
+  ],
+  "meta": {}
+}

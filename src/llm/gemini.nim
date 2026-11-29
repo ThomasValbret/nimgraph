@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Client LLM Gemini REST v1beta avec TLS, streaming SSE, caviardage et garde budgétaire (I1, R36, R37, SPEC 8.3).
 import std/[json, options, strutils]
 import ./[types, keys, budget]
@@ -12,6 +13,9 @@ type
     pricing*: Option[ModelPricing]
     transport*: Option[HttpTransport]
     extraSecrets*: seq[string]
+    accountingPort*: Option[LlmAccountingPort]
+    retryEnabled*: bool = true
+    maxTransportRetries*: int = 1
 
 proc buildGeminiRequestBody*(req: LlmRequest): JsonNode =
   ## Construit le corps JSON Gemini v1beta avec systemInstruction et regroupement lrTool (SPEC 8.3).
@@ -391,37 +395,16 @@ proc invokeGemini(cfg: GeminiConfig, effectiveModel, effectiveBase: string,
                   effectiveBudget: BudgetTracker, transport: HttpTransport,
                   allSecrets: seq[string], req: LlmRequest, onChunk: LlmChunkProc,
                   streaming: bool): LlmResult {.gcsafe.} =
-  if cfg.apiKey.isEmpty:
-    result = llmErr(makeLlmError(lekAuth, "errMissingGeminiApiKey", "Gemini API key must not be empty"))
-    return
   let callModel = if req.model.len > 0: req.model else: effectiveModel
-  if callModel.len == 0:
-    result = llmErr(makeLlmError(lekInvalidRequest, "errMissingModel", "Model name must not be empty"))
-    return
-  if effectiveBase.len == 0:
-    result = llmErr(makeLlmError(lekInvalidRequest, "errMissingBaseUrl", "Base URL must not be empty"))
-    return
-
   let effectivePricing = if cfg.pricing.isSome: cfg.pricing.get() else: pricingForModel(callModel)
-  let est = estimateRequestWorstCase(req, effectivePricing)
-  let resv = reserveCall(effectiveBudget, est.worstEur)
-  if not resv.ok:
-    result = llmErr(resv.error.get())
-    return
-  let reservedEur = resv.reservedEur
-
   let bodyJson = buildGeminiRequestBody(req)
   let endpoint = if streaming:
                    effectiveBase & "/models/" & callModel & ":streamGenerateContent?alt=sse"
                  else:
                    effectiveBase & "/models/" & callModel & ":generateContent"
-  let reqTimeout = if req.timeoutMs > 0:
-                     req.timeoutMs
-                   elif cfg.timeoutMs > 0:
-                     cfg.timeoutMs
-                   else:
-                     60000
-
+  let reqTimeout = if req.timeoutMs > 0: req.timeoutMs
+                   elif cfg.timeoutMs > 0: cfg.timeoutMs
+                   else: 60000
   let httpReq = HttpRequest(
     httpMethod: "POST",
     url: endpoint,
@@ -433,40 +416,42 @@ proc invokeGemini(cfg: GeminiConfig, effectiveModel, effectiveBase: string,
     timeoutMs: reqTimeout
   )
 
-  let httpRes = transport.send(httpReq)
-  if not httpRes.ok:
-    releaseReservation(effectiveBudget, reservedEur)
-    var err = if httpRes.error.isSome:
-                httpRes.error.get()
-              else:
-                makeLlmError(lekNetwork, "errGeminiTransport", "HTTP transport failed")
-    err.message = redactSecrets(err.message, allSecrets)
-    result = llmErr(err)
-    return
-
-  if httpRes.response.statusCode < 200 or httpRes.response.statusCode >= 300:
-    releaseReservation(effectiveBudget, reservedEur)
-    result = llmErr(mapGeminiHttpError(httpRes.response.statusCode, httpRes.response.body, allSecrets))
-    return
-
-  var parsedRes = if streaming:
-                    parseGeminiSseBody(httpRes.response.body, callModel, onChunk, allSecrets)
-                  else:
-                    parseGeminiResponse(httpRes.response.body, callModel, allSecrets)
-  if not parsedRes.ok:
-    releaseReservation(effectiveBudget, reservedEur)
-    result = parsedRes
-    return
-
-  var resp = parsedRes.response
-  let actualEur = estimateCostEur(resp.usage.inputTokens, resp.usage.outputTokens, effectivePricing)
-  resp.usage.estimatedCostEur = actualEur
-  let commitErr = commitCall(effectiveBudget, reservedEur, resp.usage, effectivePricing)
-  if commitErr.isSome:
-    result = llmErr(commitErr.get())
-    return
-
-  result = llmOk(resp)
+  result = executeWithAttemptAccounting(
+    effectiveBudget,
+    cfg.accountingPort,
+    req,
+    effectivePricing,
+    cfg.retryEnabled,
+    cfg.maxTransportRetries,
+    preValidate = proc(): Option[LlmError] {.gcsafe.} =
+      if cfg.apiKey.isEmpty:
+        result = some(makeLlmError(lekAuth, "errMissingGeminiApiKey", "Gemini API key must not be empty"))
+      elif callModel.len == 0:
+        result = some(makeLlmError(lekInvalidRequest, "errMissingModel", "Model name must not be empty"))
+      elif effectiveBase.len == 0:
+        result = some(makeLlmError(lekInvalidRequest, "errMissingBaseUrl", "Base URL must not be empty"))
+      else:
+        result = none(LlmError)
+    ,
+    attemptCall = proc(attemptIdx: int): tuple[res: LlmResult, postSendTimeout: bool] {.gcsafe.} =
+      discard attemptIdx
+      let httpRes = transport.send(httpReq)
+      if not httpRes.ok:
+        var err = if httpRes.error.isSome: httpRes.error.get()
+                  else: makeLlmError(lekNetwork, "errGeminiTransport", "HTTP transport failed")
+        err.message = redactSecrets(err.message, allSecrets)
+        result = (res: llmErr(err), postSendTimeout: err.kind == lekTimeout)
+        return
+      if httpRes.response.statusCode < 200 or httpRes.response.statusCode >= 300:
+        result = (res: llmErr(mapGeminiHttpError(httpRes.response.statusCode, httpRes.response.body, allSecrets)),
+                  postSendTimeout: false)
+        return
+      let parsedRes = if streaming:
+                        parseGeminiSseBody(httpRes.response.body, callModel, onChunk, allSecrets)
+                      else:
+                        parseGeminiResponse(httpRes.response.body, callModel, allSecrets)
+      result = (res: parsedRes, postSendTimeout: false)
+  )
 
 proc newGeminiLlmClient*(cfg: GeminiConfig): LlmClient =
   ## Construit un client LLM Gemini v1beta protégé par BudgetTracker < 10 EUR (I1, R36, R37).

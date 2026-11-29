@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c2_tool_worker",
+  "name": "C2 Lease Tool Worker Graph",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {},
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "worker",
+      "category": "ncTool",
+      "toolName": "dev_shell",
+      "toolArgs": {
+        "command": "python3 worker.py",
+        "timeoutMs": 10000
+      },
+      "outputSlot": "worker_out",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "worker", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "worker", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

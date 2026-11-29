@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.1",
+  "id": "moderator",
+  "name": "Panel Moderator",
+  "interlocutorId": "moderator",
+  "color": "magenta",
+  "systemPrompt": "You are a moderator synthesizing structured consensus.",
+  "model": "mock-model",
+  "allowedTools": [],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {"role": "moderator"}
+  },
+  "meta": {"role": "moderation"}
+}

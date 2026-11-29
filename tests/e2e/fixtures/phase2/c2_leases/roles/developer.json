@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.1",
+  "id": "developer",
+  "name": "Developer",
+  "interlocutorId": "developer",
+  "color": "green",
+  "systemPrompt": "Provide deterministic implementation analysis.",
+  "model": "mock-model",
+  "allowedTools": [],
+  "outputContract": {
+    "type": "object",
+    "required": {
+      "content": { "type": "string" },
+      "roleId": { "type": "string" }
+    },
+    "optional": {
+      "finishReason": { "type": "string" },
+      "model": { "type": "string" },
+      "slot": { "type": "string" },
+      "toolCalls": { "type": "array" }
+    }
+  },
+  "meta": {}
+}

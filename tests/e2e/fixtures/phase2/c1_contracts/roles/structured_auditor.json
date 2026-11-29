@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.1",
+  "id": "structured_auditor",
+  "name": "Structured Auditor",
+  "interlocutorId": "structured_auditor",
+  "color": "cyan",
+  "systemPrompt": "Emit structured audit output conforming strictly to outputContract.",
+  "model": "mock-model",
+  "allowedTools": [],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {"type": "string", "enum": ["stop"]},
+        "model": {"type": "string"},
+        "roleId": {"type": "string", "enum": ["structured_auditor"]},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {
+                "type": "object",
+                "required": {
+                  "confidence": {"type": "number", "min": 0.0, "max": 1.0},
+                  "verdict": {"type": "string", "enum": ["pass", "fail"]}
+                }
+              },
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {"role": "structured_auditor"}
+  },
+  "meta": {"role": "audit"}
+}

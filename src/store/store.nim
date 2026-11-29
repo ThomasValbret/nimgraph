@@ -1,7 +1,11 @@
 ## Persistance JSON déterministe, atomique et versionnée indépendante du noyau (D6, D7, I1, I2, R2, R9, R12, SPEC 8.3).
-import std/[json, options, algorithm, strutils, os, atomics, math]
+import std/[json, options, algorithm, strutils, os, math, locks]
+import ./atomic
+export atomic.canonicalJson, atomic.toCanonicalJsonString
 
-const StoreSchemaVersion* = "1.0"
+const
+  StoreSchemaVersion* = "1.1"
+  SupportedStoreSchemaVersions* = ["1.0", "1.1"]
 
 type
   StoreErrorKind* = enum
@@ -9,6 +13,8 @@ type
     sekSchemaVersion = "schema_version"
     sekNotFound = "not_found"
     sekCorruptJson = "corrupt_json"
+    sekAlreadyExists = "already_exists"
+    sekConflict = "conflict"
     sekIo = "io_error"
 
   StoreError* = object
@@ -35,6 +41,9 @@ type
   Store* = object
     rootDir*: string
     saveJson*: proc(path: string, payload: JsonNode): StoreOpResult {.gcsafe.}
+    saveJsonIfAbsent*: proc(path: string, payload: JsonNode): StoreOpResult {.gcsafe.}
+    compareAndSwapJson*: proc(path: string, expectedPayload, newPayload: JsonNode): StoreOpResult {.gcsafe.}
+    deleteKeyIfMatch*: proc(path: string, expectedPayload: JsonNode): StoreOpResult {.gcsafe.}
     loadJson*: proc(path: string, expectedSchemaVersion: string): StoreLoadResult {.gcsafe.}
     exists*: proc(path: string): bool {.gcsafe.}
     listKeys*: proc(): StoreListResult {.gcsafe.}
@@ -44,13 +53,9 @@ type
     absRoot: string
     prettyJson: bool
     initError: Option[StoreError]
+    casLock: Lock
 
   FileStoreState = ref FileStoreStateObj
-
-proc nextGlobalTempSeq(): int64 {.gcsafe.} =
-  var globalTempSeq {.global.}: Atomic[int64]
-  {.cast(gcsafe).}:
-    result = globalTempSeq.fetchAdd(1'i64, moRelaxed) + 1'i64
 
 proc makeStoreError*(kind: StoreErrorKind, code, message: string, key: string = ""): StoreError =
   ## Construit une erreur valeur de persistance sans héritage (D6, D7).
@@ -61,44 +66,20 @@ proc makeStoreError*(kind: StoreErrorKind, code, message: string, key: string = 
     key: key
   )
 
-proc canonicalJson*(n: JsonNode): JsonNode =
-  ## Retourne une copie JSON dont toutes les clés d'objet sont triées récursivement (R12).
-  if n.isNil:
-    result = newJNull()
-  else:
-    case n.kind
-    of JNull:
-      result = newJNull()
-    of JBool:
-      result = newJBool(n.getBool())
-    of JInt:
-      result = newJInt(n.getBiggestInt())
-    of JFloat:
-      result = newJFloat(n.getFloat())
-    of JString:
-      result = newJString(n.getStr())
-    of JArray:
-      var arr = newJArray()
-      for item in n.items:
-        arr.add(canonicalJson(item))
-      result = arr
-    of JObject:
-      var keys: seq[string] = @[]
-      for k in n.keys:
-        keys.add(k)
-      sort(keys)
-      var obj = newJObject()
-      for k in keys:
-        obj[k] = canonicalJson(n[k])
-      result = obj
-
-proc toCanonicalJsonString*(n: JsonNode, prettyMode: bool = false): string =
-  ## Sérialise un JsonNode sous forme canonique triée déterministe (R12).
-  let canon = canonicalJson(n)
-  if prettyMode:
-    result = pretty(canon, 2)
-  else:
-    result = $canon
+proc mapAtomicFailure(status: AtomicOpStatus, errMsg, key: string): StoreOpResult =
+  case status
+  of aosOk:
+    result = StoreOpResult(ok: true, error: none(StoreError))
+  of aosAlreadyExists:
+    result = StoreOpResult(ok: false, error: some(makeStoreError(sekAlreadyExists, "errStoreAlreadyExists", errMsg, key)))
+  of aosNotFound:
+    result = StoreOpResult(ok: false, error: some(makeStoreError(sekNotFound, "errStoreNotFound", errMsg, key)))
+  of aosConflict:
+    result = StoreOpResult(ok: false, error: some(makeStoreError(sekConflict, "errStoreCasConflict", errMsg, key)))
+  of aosCorruptJson:
+    result = StoreOpResult(ok: false, error: some(makeStoreError(sekCorruptJson, "errCorruptJson", errMsg, key)))
+  of aosIo:
+    result = StoreOpResult(ok: false, error: some(makeStoreError(sekIo, "errStoreIoFailed", errMsg, key)))
 
 proc validateJsonFinite(node: JsonNode, key: string): Option[StoreError] =
   if node.isNil:
@@ -138,11 +119,11 @@ proc validateJsonFinite(node: JsonNode, key: string): Option[StoreError] =
     result = none(StoreError)
 
 proc validateSchemaVersion(node: JsonNode, expectedVersion: string, key: string): Option[StoreError] =
-  if expectedVersion.len == 0 or expectedVersion != StoreSchemaVersion:
+  if not (expectedVersion in SupportedStoreSchemaVersions):
     result = some(makeStoreError(
       sekSchemaVersion,
       "errUnsupportedExpectedSchemaVersion",
-      "Expected schemaVersion must be '" & StoreSchemaVersion & "'",
+      "Expected schemaVersion must be '1.0' or '1.1'",
       key
     ))
   elif node.isNil or node.kind != JObject:
@@ -166,16 +147,19 @@ proc validateSchemaVersion(node: JsonNode, expectedVersion: string, key: string)
       "Field 'schemaVersion' must be a string",
       key
     ))
-  elif node["schemaVersion"].getStr() != expectedVersion:
-    result = some(makeStoreError(
-      sekSchemaVersion,
-      "errUnsupportedSchemaVersion",
-      "Unsupported schemaVersion '" & node["schemaVersion"].getStr() &
-      "', expected '" & expectedVersion & "'",
-      key
-    ))
   else:
-    result = none(StoreError)
+    let actual = node["schemaVersion"].getStr()
+    let allowed = if expectedVersion == "1.0": actual == "1.0"
+                  else: actual in SupportedStoreSchemaVersions
+    if not allowed:
+      result = some(makeStoreError(
+        sekSchemaVersion,
+        "errUnsupportedSchemaVersion",
+        "Unsupported schemaVersion '" & actual & "', expected '" & expectedVersion & "'",
+        key
+      ))
+    else:
+      result = none(StoreError)
 
 proc resolveSafePath(absRoot, key: string): tuple[fullPath: string, error: Option[StoreError]] =
   if absRoot.len == 0:
@@ -217,7 +201,7 @@ proc resolveSafePath(absRoot, key: string): tuple[fullPath: string, error: Optio
 
 proc walkRelKeys(dirAbs, prefix: string, acc: var seq[string]) =
   for kind, name in walkDir(dirAbs, relative = true):
-    if name.startsWith(".nimgraph_tmp_"):
+    if name.startsWith(".nimgraph_tmp_") or name.endsWith(".nimgraph_lock"):
       continue
     if kind == pcLinkToFile or kind == pcLinkToDir:
       continue
@@ -232,6 +216,7 @@ proc newFileStore*(rootDir: string, prettyJson: bool = true): Store =
   var st = FileStoreState(
     prettyJson: prettyJson
   )
+  initLock(st.casLock)
 
   if rootDir.len == 0:
     st.absRoot = ""
@@ -282,15 +267,7 @@ proc newFileStore*(rootDir: string, prettyJson: bool = true): Store =
           return
 
         let seqId = nextGlobalTempSeq()
-
-        tmpPath = parent / (".nimgraph_tmp_" & $getCurrentProcessId() & "_" & $seqId)
-        var f = open(tmpPath, fmWrite)
-        try:
-          write(f, serialized)
-          flushFile(f)
-        finally:
-          close(f)
-
+        tmpPath = writeTempJsonFile(parent, ".nimgraph_tmp_" & $getCurrentProcessId() & "_" & $seqId, serialized)
         moveFile(tmpPath, fullPath)
         tmpPath = ""
         result = StoreOpResult(ok: true, error: none(StoreError))
@@ -302,6 +279,104 @@ proc newFileStore*(rootDir: string, prettyJson: bool = true): Store =
           error: some(makeStoreError(sekIo, "errStoreWriteFailed", e.msg, path))
         )
     ,
+    saveJsonIfAbsent: proc(path: string, payload: JsonNode): StoreOpResult {.gcsafe.} =
+      if st.initError.isSome:
+        result = StoreOpResult(ok: false, error: st.initError)
+        return
+      let pathRes = resolveSafePath(st.absRoot, path)
+      if pathRes.error.isSome:
+        result = StoreOpResult(ok: false, error: pathRes.error)
+        return
+      let schemaErr = validateSchemaVersion(payload, StoreSchemaVersion, path)
+      if schemaErr.isSome:
+        result = StoreOpResult(ok: false, error: schemaErr)
+        return
+      let finiteErr = validateJsonFinite(payload, path)
+      if finiteErr.isSome:
+        result = StoreOpResult(ok: false, error: finiteErr)
+        return
+      let fullPath = pathRes.fullPath
+      try:
+        if dirExists(fullPath):
+          result = StoreOpResult(ok: false, error: some(makeStoreError(sekInvalidKey, "errTargetIsDirectory",
+            "Target store key is a directory", path)))
+          return
+        createDir(parentDir(fullPath))
+        let recheck = resolveSafePath(st.absRoot, path)
+        if recheck.error.isSome:
+          result = StoreOpResult(ok: false, error: recheck.error)
+          return
+        let res = atomicSaveIfAbsent(fullPath, toCanonicalJsonString(payload, st.prettyJson) & "\n")
+        result = mapAtomicFailure(res.status, res.errMsg, path)
+      except CatchableError as e:
+        result = StoreOpResult(ok: false, error: some(makeStoreError(sekIo, "errStoreWriteFailed", e.msg, path)))
+    ,
+    compareAndSwapJson: proc(path: string, expectedPayload, newPayload: JsonNode): StoreOpResult {.gcsafe.} =
+      if st.initError.isSome:
+        result = StoreOpResult(ok: false, error: st.initError)
+        return
+      let pathRes = resolveSafePath(st.absRoot, path)
+      if pathRes.error.isSome:
+        result = StoreOpResult(ok: false, error: pathRes.error)
+        return
+      if expectedPayload.isNil or expectedPayload.kind != JObject:
+        result = StoreOpResult(ok: false, error: some(makeStoreError(sekConflict,
+          "errInvalidExpectedPayload", "Expected payload must be a JSON object", path)))
+        return
+      let schemaErr = validateSchemaVersion(newPayload, StoreSchemaVersion, path)
+      if schemaErr.isSome:
+        result = StoreOpResult(ok: false, error: schemaErr)
+        return
+      let finiteErr = validateJsonFinite(newPayload, path)
+      if finiteErr.isSome:
+        result = StoreOpResult(ok: false, error: finiteErr)
+        return
+      let fullPath = pathRes.fullPath
+      try:
+        if dirExists(fullPath):
+          result = StoreOpResult(ok: false, error: some(makeStoreError(sekInvalidKey, "errTargetIsDirectory",
+            "Target store key is a directory", path)))
+          return
+        createDir(parentDir(fullPath))
+        let recheck = resolveSafePath(st.absRoot, path)
+        if recheck.error.isSome:
+          result = StoreOpResult(ok: false, error: recheck.error)
+          return
+        let res = atomicCompareAndSwap(
+          fullPath, toCanonicalJsonString(expectedPayload),
+          toCanonicalJsonString(newPayload, st.prettyJson) & "\n", st.casLock
+        )
+        result = mapAtomicFailure(res.status, res.errMsg, path)
+      except CatchableError as e:
+        result = StoreOpResult(ok: false, error: some(makeStoreError(sekIo, "errStoreCasFailed", e.msg, path)))
+    ,
+    deleteKeyIfMatch: proc(path: string, expectedPayload: JsonNode): StoreOpResult {.gcsafe.} =
+      if st.initError.isSome:
+        result = StoreOpResult(ok: false, error: st.initError)
+        return
+      let pathRes = resolveSafePath(st.absRoot, path)
+      if pathRes.error.isSome:
+        result = StoreOpResult(ok: false, error: pathRes.error)
+        return
+      if expectedPayload.isNil or expectedPayload.kind != JObject:
+        result = StoreOpResult(ok: false, error: some(makeStoreError(sekConflict,
+          "errInvalidExpectedPayload", "Expected payload must be a JSON object", path)))
+        return
+      let fullPath = pathRes.fullPath
+      try:
+        if dirExists(fullPath):
+          result = StoreOpResult(ok: false, error: some(makeStoreError(sekInvalidKey, "errTargetIsDirectory",
+            "Target store key is a directory", path)))
+          return
+        if not fileExists(fullPath):
+          result = StoreOpResult(ok: false, error: some(makeStoreError(sekNotFound, "errStoreNotFound",
+            "Store key not found", path)))
+          return
+        let res = atomicDeleteIfMatch(fullPath, toCanonicalJsonString(expectedPayload), st.casLock)
+        result = mapAtomicFailure(res.status, res.errMsg, path)
+      except CatchableError as e:
+        result = StoreOpResult(ok: false, error: some(makeStoreError(sekIo, "errStoreDeleteFailed", e.msg, path)))
+    ,
     loadJson: proc(path: string, expectedSchemaVersion: string): StoreLoadResult {.gcsafe.} =
       if st.initError.isSome:
         result = StoreLoadResult(ok: false, payload: newJNull(), error: st.initError)
@@ -310,14 +385,14 @@ proc newFileStore*(rootDir: string, prettyJson: bool = true): Store =
       if pathRes.error.isSome:
         result = StoreLoadResult(ok: false, payload: newJNull(), error: pathRes.error)
         return
-      if expectedSchemaVersion.len == 0 or expectedSchemaVersion != StoreSchemaVersion:
+      if not (expectedSchemaVersion in SupportedStoreSchemaVersions):
         result = StoreLoadResult(
           ok: false,
           payload: newJNull(),
           error: some(makeStoreError(
             sekSchemaVersion,
             "errUnsupportedExpectedSchemaVersion",
-            "Expected schemaVersion must be '" & StoreSchemaVersion & "'",
+            "Expected schemaVersion must be '1.0' or '1.1'",
             path
           ))
         )

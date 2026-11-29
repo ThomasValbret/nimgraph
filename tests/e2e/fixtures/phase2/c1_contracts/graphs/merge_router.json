@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c1_merge_router",
+  "name": "C1 Merge Router Pass",
+  "motif": "fanOutFanIn",
+  "maxSteps": 24,
+  "slots": [
+    {"id": "prompt", "slotType": "string", "defaultValue": "check"},
+    {"id": "route_key", "slotType": "string", "defaultValue": "go"},
+    {"id": "out_a", "slotType": "string"},
+    {"id": "out_b", "slotType": "string"},
+    {"id": "merged", "slotType": "string"}
+  ],
+  "channels": [
+    {"id": "ch_b", "semantics": "broadcast"},
+    {"id": "ch_bar", "semantics": "barrier"},
+    {"id": "ch_d", "semantics": "direct"}
+  ],
+  "nodes": [
+    {"id": "start", "category": "start"},
+    {"id": "wa", "category": "llm", "roleId": "architect", "writes": ["out_a"], "config": {"outputSlot": "out_a"}},
+    {"id": "wb", "category": "llm", "roleId": "developer", "writes": ["out_b"], "config": {"outputSlot": "out_b"}},
+    {
+      "id": "merge_n",
+      "category": "merge",
+      "reads": ["out_a", "out_b"],
+      "writes": ["merged"],
+      "config": {"outputSlot": "merged", "mergeMode": "object"},
+      "payloadContract": {
+        "root": {
+          "type": "object",
+          "required": {"merged": {"type": "object"}, "slot": {"type": "string"}},
+          "optional": {"count": {"type": "int", "min": 0, "max": 10000}}
+        },
+        "meta": {"semanticRole": "merged"}
+      }
+    },
+    {
+      "id": "route_n",
+      "category": "router",
+      "reads": ["route_key"],
+      "config": {"routes": [{"whenSlot": "route_key", "equals": "go", "target": "end"}]}
+    },
+    {"id": "end", "category": "end"}
+  ],
+  "edges": [
+    {"id": "e1", "fromNode": "start", "toNode": "wa", "kind": "control", "channelId": "ch_b"},
+    {"id": "e2", "fromNode": "start", "toNode": "wb", "kind": "control", "channelId": "ch_b"},
+    {
+      "id": "e3",
+      "fromNode": "wa",
+      "toNode": "merge_n",
+      "kind": "data",
+      "channelId": "ch_bar",
+      "payloadContract": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["architect"]},
+          "slot": {"type": "string"},
+          "toolCalls": {"type": "array", "items": {"type": "object", "required": {"arguments": {"type": "object"}, "id": {"type": "string"}, "name": {"type": "string"}}}}
+        }
+      }
+    },
+    {
+      "id": "e4",
+      "fromNode": "wb",
+      "toNode": "merge_n",
+      "kind": "data",
+      "channelId": "ch_bar",
+      "payloadContract": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["developer"]},
+          "slot": {"type": "string"},
+          "toolCalls": {"type": "array", "items": {"type": "object", "required": {"arguments": {"type": "object"}, "id": {"type": "string"}, "name": {"type": "string"}}}}
+        }
+      }
+    },
+    {
+      "id": "e5",
+      "fromNode": "merge_n",
+      "toNode": "route_n",
+      "kind": "data",
+      "channelId": "ch_d",
+      "payloadContract": {
+        "root": {
+          "type": "object",
+          "required": {"merged": {"type": "object"}, "slot": {"type": "string"}},
+          "optional": {"count": {"type": "int", "min": 0, "max": 10000}}
+        },
+        "meta": {"semanticRole": "merged"}
+      }
+    },
+    {
+      "id": "e6",
+      "fromNode": "route_n",
+      "toNode": "end",
+      "kind": "control",
+      "channelId": "ch_d",
+      "payloadContract": {
+        "root": {
+          "type": "object",
+          "required": {"merged": {"type": "object"}, "slot": {"type": "string"}},
+          "optional": {"count": {"type": "int", "min": 0, "max": 10000}}
+        },
+        "meta": {"semanticRole": "merged"}
+      }
+    }
+  ],
+  "meta": {}
+}

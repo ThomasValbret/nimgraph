@@ -1,0 +1,212 @@
+{
+  "architect": {
+    "schemaVersion": "1.1",
+    "id": "architect",
+    "name": "System Architect",
+    "interlocutorId": "architect",
+    "color": "cyan",
+    "systemPrompt": "Propose structured architecture decisions.",
+    "model": "mock-model",
+    "allowedTools": ["doc_index", "doc_search"],
+    "outputContract": {
+      "root": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["architect"]},
+          "slot": {"type": "string"},
+          "toolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": {
+                "arguments": {"type": "object"},
+                "id": {"type": "string"},
+                "name": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "meta": {"role": "architect"}
+    },
+    "meta": {}
+  },
+  "developer": {
+    "schemaVersion": "1.1",
+    "id": "developer",
+    "name": "Lead Developer",
+    "interlocutorId": "developer",
+    "color": "green",
+    "systemPrompt": "Produce structured implementation summaries.",
+    "model": "mock-model",
+    "allowedTools": ["dev_file_read", "dev_file_list", "dev_file_write"],
+    "outputContract": {
+      "root": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["developer"]},
+          "slot": {"type": "string"},
+          "toolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": {
+                "arguments": {"type": "object"},
+                "id": {"type": "string"},
+                "name": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "meta": {"role": "developer"}
+    },
+    "meta": {}
+  },
+  "reviewer": {
+    "schemaVersion": "1.1",
+    "id": "reviewer",
+    "name": "Quality Reviewer",
+    "interlocutorId": "reviewer",
+    "color": "yellow",
+    "systemPrompt": "Audit outputs and produce structured review verdicts.",
+    "model": "mock-model",
+    "allowedTools": ["doc_extract", "doc_check"],
+    "outputContract": {
+      "root": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["reviewer"]},
+          "slot": {"type": "string"},
+          "toolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": {
+                "arguments": {"type": "object"},
+                "id": {"type": "string"},
+                "name": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "meta": {"role": "reviewer"}
+    },
+    "meta": {}
+  },
+  "moderator": {
+    "schemaVersion": "1.1",
+    "id": "moderator",
+    "name": "Debate Moderator",
+    "interlocutorId": "moderator",
+    "color": "magenta",
+    "systemPrompt": "Synthesize quorum votes into final consensus.",
+    "model": "mock-model",
+    "allowedTools": [],
+    "outputContract": {
+      "root": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["moderator"]},
+          "slot": {"type": "string"},
+          "toolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": {
+                "arguments": {"type": "object"},
+                "id": {"type": "string"},
+                "name": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "meta": {"role": "moderator"}
+    },
+    "meta": {}
+  },
+  "researcher": {
+    "schemaVersion": "1.1",
+    "id": "researcher",
+    "name": "Spec Researcher",
+    "interlocutorId": "researcher",
+    "color": "blue",
+    "systemPrompt": "Gather structured evidence.",
+    "model": "mock-model",
+    "allowedTools": ["web_search", "web_fetch", "doc_search"],
+    "outputContract": {
+      "root": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["researcher"]},
+          "slot": {"type": "string"},
+          "toolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": {
+                "arguments": {"type": "object"},
+                "id": {"type": "string"},
+                "name": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "meta": {"role": "researcher"}
+    },
+    "meta": {}
+  },
+  "sql_auditor": {
+    "schemaVersion": "1.1",
+    "id": "sql_auditor",
+    "name": "SQL Auditor",
+    "interlocutorId": "sql_auditor",
+    "color": "red",
+    "systemPrompt": "Audit SQLite schemas read-only.",
+    "model": "mock-model",
+    "allowedTools": ["sql_schema", "sql_check", "sql_query"],
+    "outputContract": {
+      "root": {
+        "type": "object",
+        "required": {
+          "content": {"type": "string"},
+          "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+          "model": {"type": "string"},
+          "roleId": {"type": "string", "enum": ["sql_auditor"]},
+          "slot": {"type": "string"},
+          "toolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": {
+                "arguments": {"type": "object"},
+                "id": {"type": "string"},
+                "name": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "meta": {"role": "sql_auditor"}
+    },
+    "meta": {}
+  }
+}

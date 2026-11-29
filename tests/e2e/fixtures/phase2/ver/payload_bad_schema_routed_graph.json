@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "1.1",
+  "id": "ver_payload_bad_schema_routed",
+  "name": "Envelope Payload SchemaVersion 1.2 Routed mkError",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {
+    "schemaVersion": ""
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "category": "ncStart",
+      "meta": {}
+    },
+    {
+      "id": "sub_emitter",
+      "category": "ncSubgraph",
+      "writes": [
+        "schemaVersion"
+      ],
+      "config": {
+        "subgraph": {
+          "schemaVersion": "1.1",
+          "id": "child_ver_1_2",
+          "name": "Child Payload 1.2 Emitter",
+          "maxSteps": 8,
+          "slots": {
+            "schemaVersion": "1.2"
+          },
+          "nodes": [
+            {
+              "id": "c_start",
+              "category": "ncStart",
+              "meta": {}
+            },
+            {
+              "id": "c_end",
+              "category": "ncEnd",
+              "meta": {}
+            }
+          ],
+          "edges": [
+            {
+              "id": "ce1",
+              "from": "c_start",
+              "to": "c_end",
+              "kind": "mkControl",
+              "semantics": "csDirect",
+              "meta": {}
+            }
+          ],
+          "meta": {}
+        }
+      },
+      "meta": {}
+    },
+    {
+      "id": "blocked_tool",
+      "category": "ncTool",
+      "toolName": "dev_file_write",
+      "toolArgs": {
+        "path": "blocked.txt",
+        "content": "should not execute"
+      },
+      "outputSlot": "blocked_out",
+      "meta": {}
+    },
+    {
+      "id": "err_recover",
+      "category": "ncTool",
+      "toolName": "dev_file_write",
+      "toolArgs": {
+        "path": "errored.txt",
+        "content": "routed ekVersion error"
+      },
+      "outputSlot": "err_out",
+      "meta": {}
+    },
+    {
+      "id": "end",
+      "category": "ncEnd",
+      "meta": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "start",
+      "to": "sub_emitter",
+      "kind": "mkControl",
+      "semantics": "csDirect",
+      "meta": {}
+    },
+    {
+      "id": "e2",
+      "from": "sub_emitter",
+      "to": "blocked_tool",
+      "kind": "mkData",
+      "semantics": "csDirect",
+      "meta": {}
+    },
+    {
+      "id": "e3",
+      "from": "blocked_tool",
+      "to": "end",
+      "kind": "mkControl",
+      "semantics": "csDirect",
+      "meta": {}
+    },
+    {
+      "id": "e_err",
+      "from": "sub_emitter",
+      "to": "err_recover",
+      "kind": "mkError",
+      "semantics": "csDirect",
+      "meta": {}
+    },
+    {
+      "id": "e_err_end",
+      "from": "err_recover",
+      "to": "end",
+      "kind": "mkControl",
+      "semantics": "csDirect",
+      "meta": {}
+    }
+  ],
+  "meta": {}
+}

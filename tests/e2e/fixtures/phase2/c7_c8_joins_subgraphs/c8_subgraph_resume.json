@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c8_subgraph_resume",
+  "name": "C8 subgraph embedded checkpoint resume",
+  "motif": "sequential",
+  "maxSteps": 32,
+  "slots": {
+    "sub_done": null,
+    "final_out": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "sub_resume",
+      "category": "ncSubgraph",
+      "reads": [],
+      "writes": ["sub_done"],
+      "config": {
+        "subgraphId": "sub_ckpt",
+        "reads": [],
+        "writes": ["sub_done"],
+        "joinPolicy": "all_required",
+        "allowBudgetOverrun": false,
+        "graph": {
+          "schemaVersion": "1.1",
+          "id": "sub_ckpt_graph",
+          "name": "Resumable Child Subgraph",
+          "maxSteps": 16,
+          "slots": {
+            "c_mid": null,
+            "sub_done": null
+          },
+          "nodes": [
+            { "id": "cs", "category": "ncStart", "meta": {} },
+            {
+              "id": "c_step1",
+              "category": "ncLlm",
+              "roleId": "architect",
+              "interlocutorId": "architect",
+              "writes": ["c_mid"],
+              "promptTemplate": "Child step 1: {{prompt}}",
+              "outputSlot": "c_mid",
+              "meta": {}
+            },
+            {
+              "id": "c_gate",
+              "category": "ncTool",
+              "toolName": "dev_file_read",
+              "toolArgs": { "path": "gate_ready.txt" },
+              "reads": ["c_mid"],
+              "writes": ["sub_done"],
+              "outputSlot": "sub_done",
+              "meta": {}
+            },
+            { "id": "ce", "category": "ncEnd", "meta": {} }
+          ],
+          "edges": [
+            { "id": "ce1", "from": "cs", "to": "c_step1", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+            { "id": "ce2", "from": "c_step1", "to": "c_gate", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+            { "id": "ce3", "from": "c_gate", "to": "ce", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+          ],
+          "meta": {}
+        }
+      },
+      "meta": {}
+    },
+    {
+      "id": "parent_after",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "reads": ["sub_done"],
+      "writes": ["final_out"],
+      "promptTemplate": "Parent finish: {{sub_done}}",
+      "outputSlot": "final_out",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "sub_resume", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "sub_resume", "to": "parent_after", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "parent_after", "to": "end", "kind": "mkData", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

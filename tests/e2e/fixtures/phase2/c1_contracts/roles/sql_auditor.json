@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.1",
+  "id": "sql_auditor",
+  "name": "SQL Integrity Auditor",
+  "interlocutorId": "sql_auditor",
+  "color": "blue",
+  "systemPrompt": "You audit data integrity using read-only SQLite tools.",
+  "model": "mock-model",
+  "allowedTools": ["sql_schema", "sql_query", "sql_check"],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {"role": "sql_auditor"}
+  },
+  "meta": {"role": "sql"}
+}

@@ -1,16 +1,13 @@
 ## Routeur complet des cinq sémantiques de canal et admission R7-R10 (SPEC 5.6, T7).
 import std/[json, options, algorithm]
-import ../core/[ids, types, graph]
+import ../core/[ids, types, graph, payload]
+import ./queue_wait
 
 type
-  QueuedItem = object
-    targetNode: NodeId
-    edgeId: EdgeId
-    env: Envelope
-
   ChannelBucket = object
     channelDef: ChannelDef
     queue: seq[QueuedItem]
+    waitQueue: WaitQueueState
     latestItems: seq[QueuedItem]
     barrierExpected: seq[tuple[fromNode: NodeId, toNode: NodeId, edgeId: EdgeId]]
     barrierReceived: seq[QueuedItem]
@@ -18,6 +15,7 @@ type
   RouterState = ref object
     graph: GraphDef
     buckets: seq[ChannelBucket]
+    clock: Clock
 
 proc cloneEnv(e: Envelope): Envelope =
   result = Envelope(
@@ -91,10 +89,10 @@ proc validateAdmissionCommon(g: GraphDef, env: Envelope): tuple[edges: seq[EdgeD
       env.fromNode, env.step)))
     return
 
-  # R9 : charge non nulle et version == "1.0"
-  if env.schemaVersion.len > 0 and env.schemaVersion != CurrentSchemaVersion:
+  # R9 : charge non nulle et version supportée ("1.0" ou "1.1")
+  if env.schemaVersion.len > 0 and not isSupportedSchemaVersion(env.schemaVersion):
     result = (@[], some(makeError(ekVersion, "errUnsupportedSchemaVersion",
-      "Envelope schemaVersion must be '" & CurrentSchemaVersion & "'", env.fromNode, env.step)))
+      "Envelope schemaVersion must be '1.0' or '1.1'", env.fromNode, env.step)))
     return
   if env.payload.isNil:
     result = (@[], some(makeError(ekContract, "errNilEnvelopePayload",
@@ -102,9 +100,9 @@ proc validateAdmissionCommon(g: GraphDef, env: Envelope): tuple[edges: seq[EdgeD
     return
   if env.payload.kind == JObject and env.payload.hasKey("schemaVersion"):
     if env.payload["schemaVersion"].kind != JString or
-       env.payload["schemaVersion"].getStr() != CurrentSchemaVersion:
+       not isSupportedSchemaVersion(env.payload["schemaVersion"].getStr()):
       result = (@[], some(makeError(ekVersion, "errInvalidPayloadSchemaVersion",
-        "Envelope payload schemaVersion must be '" & CurrentSchemaVersion & "'",
+        "Envelope payload schemaVersion must be '1.0' or '1.1'",
         env.fromNode, env.step)))
       return
 
@@ -123,11 +121,15 @@ proc validateAdmissionCommon(g: GraphDef, env: Envelope): tuple[edges: seq[EdgeD
     if result == 0:
       result = cmp(a.id, b.id)
   )
+  let contractErr = validateEdgesPayload(matching, env)
+  if contractErr.isSome:
+    result = (@[], contractErr)
+    return
   result = (matching, none(RuntimeError))
 
-proc newChannelRouter*(): ChannelRouter =
+proc newChannelRouter*(clock: Clock = Clock()): ChannelRouter =
   ## Construit un ChannelRouter complet supportant csDirect, csBroadcast, csQueue, csLatest et csBarrier (SPEC 5.6, R7-R10).
-  var st = RouterState(buckets: @[])
+  var st = RouterState(buckets: @[], clock: if clock.nowMs.isNil: makeFallbackClock() else: clock)
   result = ChannelRouter(
     init: proc(g: GraphDef): Option[RuntimeError] {.gcsafe.} =
       for c in g.channels:
@@ -138,6 +140,8 @@ proc newChannelRouter*(): ChannelRouter =
       st.graph = g
       st.buckets = buildBuckets(g)
       result = none(RuntimeError),
+    setClock: proc(c: Clock) {.gcsafe.} =
+      if not c.nowMs.isNil: st.clock = c,
     admit: proc(env: Envelope): ChannelAdmitResult {.gcsafe.} =
       let common = validateAdmissionCommon(st.graph, env)
       if common.err.isSome:
@@ -195,14 +199,20 @@ proc newChannelRouter*(): ChannelRouter =
           result = ChannelAdmitResult(ok: false, error: some(makeError(ekChannel,
             "errAmbiguousQueueTarget", "csQueue envelope requires unambiguous target edge", env.fromNode, env.step)))
           return
-        if st.buckets[bIdx].queue.len >= ch.capacity:
-          result = ChannelAdmitResult(ok: false, error: some(makeError(ekChannel,
-            "errChannelFull", "csQueue channel '" & $ch.id & "' capacity (" & $ch.capacity & ") exceeded",
-            env.fromNode, env.step)))
-          return
         var cloned = cloneEnv(env)
         cloned.toNode = some(edges[0].toNode)
-        st.buckets[bIdx].queue.add(QueuedItem(targetNode: edges[0].toNode, edgeId: edges[0].id, env: cloned))
+        if st.buckets[bIdx].queue.len >= ch.capacity:
+          if ch.queueWaitMs > 0:
+            let wErr = enqueueOrWait(st.buckets[bIdx].waitQueue, edges[0].toNode, edges[0].id, cloned, st.clock, ch.queueWaitMs, env.step)
+            if wErr.isSome:
+              result = ChannelAdmitResult(ok: false, error: wErr); return
+          else:
+            result = ChannelAdmitResult(ok: false, error: some(makeError(ekChannel,
+              "errChannelFull", "csQueue channel '" & $ch.id & "' capacity (" & $ch.capacity & ") exceeded",
+              env.fromNode, env.step)))
+            return
+        else:
+          st.buckets[bIdx].queue.add(QueuedItem(targetNode: edges[0].toNode, edgeId: edges[0].id, env: cloned))
       of csLatest:
         if edges.len > 1:
           result = ChannelAdmitResult(ok: false, error: some(makeError(ekChannel,
@@ -242,41 +252,39 @@ proc newChannelRouter*(): ChannelRouter =
 
       result = ChannelAdmitResult(ok: true, error: none(RuntimeError)),
     deliver: proc(step: int): ChannelDeliverResult {.gcsafe.} =
-      discard step
       var deliveredItems: seq[QueuedItem] = @[]
       for i in 0 ..< st.buckets.len:
         case st.buckets[i].channelDef.semantics
-        of csDirect, csBroadcast, csQueue:
+        of csDirect, csBroadcast:
           for item in st.buckets[i].queue:
             deliveredItems.add(item)
           st.buckets[i].queue = @[]
+        of csQueue:
+          let wErr = checkWaitTimeouts(st.buckets[i].waitQueue, st.buckets[i].channelDef.id, st.clock, step)
+          if wErr.isSome:
+            result = ChannelDeliverResult(deliveries: @[], error: wErr); return
+          for item in st.buckets[i].queue:
+            deliveredItems.add(item)
+          st.buckets[i].queue = @[]
+          for p in drainWaitQueue(st.buckets[i].waitQueue, st.buckets[i].channelDef.capacity):
+            st.buckets[i].queue.add(QueuedItem(targetNode: p.targetNode, edgeId: p.edgeId, env: p.env))
         of csLatest:
           for item in st.buckets[i].latestItems:
             deliveredItems.add(item)
           st.buckets[i].latestItems = @[]
         of csBarrier:
-          let expLen = st.buckets[i].barrierExpected.len
-          if expLen > 0 and st.buckets[i].barrierReceived.len >= expLen:
-            var allPresent = true
-            for exp in st.buckets[i].barrierExpected:
-              var found = false
-              for rec in st.buckets[i].barrierReceived:
-                if rec.env.fromNode == exp.fromNode and rec.edgeId == exp.edgeId:
-                  found = true
-                  break
-              if not found:
-                allPresent = false
-                break
-            if allPresent:
-              var batch = st.buckets[i].barrierReceived
-              sort(batch, proc(a, b: QueuedItem): int =
-                result = cmp(a.env.fromNode, b.env.fromNode)
-                if result == 0:
-                  result = cmp(a.edgeId, b.edgeId)
-              )
-              for item in batch:
-                deliveredItems.add(item)
-              st.buckets[i].barrierReceived = @[]
+          if shouldReleaseBarrier(st.graph, st.buckets[i].channelDef,
+                                  st.buckets[i].barrierExpected,
+                                  st.buckets[i].barrierReceived):
+            var batch = st.buckets[i].barrierReceived
+            sort(batch, proc(a, b: QueuedItem): int =
+              result = cmp(a.env.fromNode, b.env.fromNode)
+              if result == 0:
+                result = cmp(a.edgeId, b.edgeId)
+            )
+            for item in batch:
+              deliveredItems.add(item)
+            st.buckets[i].barrierReceived = @[]
 
       var nodeOrder: seq[NodeId] = @[]
       for item in deliveredItems:
@@ -294,28 +302,20 @@ proc newChannelRouter*(): ChannelRouter =
       result = ChannelDeliverResult(deliveries: byNode, error: none(RuntimeError)),
     hasPending: proc(): bool {.gcsafe.} =
       for b in st.buckets:
-        if b.queue.len > 0 or b.latestItems.len > 0 or b.barrierReceived.len > 0:
+        if b.queue.len > 0 or b.latestItems.len > 0 or b.barrierReceived.len > 0 or hasWaitPending(b.waitQueue):
           result = true
           return
       result = false,
     snapshot: proc(): JsonNode {.gcsafe.} =
-      proc encodeItems(items: seq[QueuedItem]): JsonNode =
-        var arr = newJArray()
-        for it in items:
-          var o = newJObject()
-          o["edgeId"] = it.edgeId.toJson()
-          o["envelope"] = envelopeToJson(it.env)
-          o["targetNode"] = it.targetNode.toJson()
-          arr.add(canonicalJson(o))
-        result = arr
-
       var bArr = newJArray()
       for b in st.buckets:
         var bo = newJObject()
-        bo["barrierReceived"] = encodeItems(b.barrierReceived)
+        bo["barrierReceived"] = encodeQueuedItems(b.barrierReceived)
         bo["channelId"] = b.channelDef.id.toJson()
-        bo["latestItems"] = encodeItems(b.latestItems)
-        bo["queue"] = encodeItems(b.queue)
+        bo["latestItems"] = encodeQueuedItems(b.latestItems)
+        bo["queue"] = encodeQueuedItems(b.queue)
+        if hasWaitPending(b.waitQueue):
+          bo["waitQueue"] = waitQueueToJson(b.waitQueue)
         bArr.add(canonicalJson(bo))
       var obj = newJObject()
       obj["buckets"] = bArr
@@ -331,32 +331,10 @@ proc newChannelRouter*(): ChannelRouter =
         result = some(makeError(ekValidation, "errMalformedChannelSnapshot", "Snapshot missing buckets array"))
         return
 
-      proc decodeItems(arr: JsonNode): tuple[items: seq[QueuedItem], err: Option[RuntimeError]] =
-        var outItems: seq[QueuedItem] = @[]
-        if arr.isNil or arr.kind != JArray:
-          result = (outItems, some(makeError(ekValidation, "errMalformedChannelSnapshot", "Expected items array")))
-          return
-        for el in arr.items:
-          if el.isNil or el.kind != JObject or not el.hasKey("targetNode") or el["targetNode"].kind != JString or
-             not el.hasKey("edgeId") or el["edgeId"].kind != JString or not el.hasKey("envelope"):
-            result = (outItems, some(makeError(ekValidation, "errMalformedChannelSnapshot", "Invalid queued item")))
-            return
-          let envRes = envelopeFromJson(el["envelope"])
-          if envRes.issue.isSome:
-            let iss = envRes.issue.get()
-            let errKind = if iss.clause == "I2/R9": ekVersion else: ekValidation
-            result = (outItems, some(makeError(errKind, iss.code, iss.message)))
-            return
-          outItems.add(QueuedItem(
-            targetNode: NodeId(el["targetNode"].getStr()),
-            edgeId: EdgeId(el["edgeId"].getStr()),
-            env: envRes.env
-          ))
-        result = (outItems, none(RuntimeError))
-
       var restoredBuckets = st.buckets
       for i in 0 ..< restoredBuckets.len:
         restoredBuckets[i].queue = @[]
+        restoredBuckets[i].waitQueue = WaitQueueState(items: @[])
         restoredBuckets[i].latestItems = @[]
         restoredBuckets[i].barrierReceived = @[]
 
@@ -375,22 +353,84 @@ proc newChannelRouter*(): ChannelRouter =
           result = some(makeError(ekValidation, "errMalformedChannelSnapshot",
             "Bucket missing required array field 'queue', 'latestItems', or 'barrierReceived'"))
           return
-        let qRes = decodeItems(bNode["queue"])
+        let qRes = decodeQueuedItems(bNode["queue"])
         if qRes.err.isSome:
           result = qRes.err
           return
-        let lRes = decodeItems(bNode["latestItems"])
+        let lRes = decodeQueuedItems(bNode["latestItems"])
         if lRes.err.isSome:
           result = lRes.err
           return
-        let bRes = decodeItems(bNode["barrierReceived"])
+        let bRes = decodeQueuedItems(bNode["barrierReceived"])
         if bRes.err.isSome:
           result = bRes.err
           return
         restoredBuckets[idx].queue = qRes.items
         restoredBuckets[idx].latestItems = lRes.items
         restoredBuckets[idx].barrierReceived = bRes.items
+        if bNode.hasKey("waitQueue"):
+          let wRes = waitQueueFromJson(bNode["waitQueue"])
+          if wRes.err.isSome:
+            result = wRes.err; return
+          restoredBuckets[idx].waitQueue = wRes.wq
 
       st.buckets = restoredBuckets
       result = none(RuntimeError)
   )
+
+proc hasPending*(router: ChannelRouter): bool {.gcsafe.} =
+  ## Indique si le routeur contient au moins une enveloppe en attente (C4, C6).
+  result = not router.hasPending.isNil and router.hasPending()
+
+proc allPendingEnvelopes*(router: ChannelRouter): seq[Envelope] {.gcsafe.} =
+  ## Extrait toutes les enveloppes en attente dans le snapshot du routeur (C4.1, R12).
+  var outEnvs: seq[Envelope] = @[]
+  if router.snapshot.isNil:
+    result = outEnvs
+    return
+  let snap = router.snapshot()
+  if snap.isNil or snap.kind != JObject:
+    result = outEnvs
+    return
+  if snap.hasKey("pending") and snap["pending"].kind == JArray:
+    for item in snap["pending"].items:
+      if item.kind == JObject and item.hasKey("envelope"):
+        let eRes = envelopeFromJson(item["envelope"])
+        if eRes.issue.isNone: outEnvs.add(eRes.env)
+  if snap.hasKey("buckets") and snap["buckets"].kind == JArray:
+    for b in snap["buckets"].items:
+      if b.kind == JObject:
+        for field in ["queue", "latestItems", "barrierReceived", "waitQueue"]:
+          if b.hasKey(field) and b[field].kind == JArray:
+            for item in b[field].items:
+              if item.kind == JObject and item.hasKey("envelope"):
+                let eRes = envelopeFromJson(item["envelope"])
+                if eRes.issue.isNone: outEnvs.add(eRes.env)
+  result = outEnvs
+
+proc barrierStatuses*(g: GraphDef, router: ChannelRouter): seq[tuple[channelId: ChannelId, targetNode: NodeId, received: int, expected: int]] {.gcsafe.} =
+  ## Résume l'état courant des canaux csBarrier (reçus vs attendus) pour l'observation C6.
+  var res: seq[tuple[channelId: ChannelId, targetNode: NodeId, received: int, expected: int]] = @[]
+  if router.snapshot.isNil:
+    result = res
+    return
+  let snap = router.snapshot()
+  if snap.isNil or snap.kind != JObject or not snap.hasKey("buckets") or snap["buckets"].kind != JArray:
+    result = res
+    return
+  for ch in g.channels:
+    if ch.semantics != csBarrier: continue
+    var expCount = 0
+    var tgt = NodeId("")
+    for e in g.edges:
+      if e.channelId == ch.id and e.kind != mkError and not e.isErrorEdge:
+        expCount = expCount + 1
+        if tgt.isEmpty(): tgt = e.toNode
+    var recCount = 0
+    for b in snap["buckets"].items:
+      if b.kind == JObject and b.hasKey("channelId") and b["channelId"].getStr() == $ch.id and
+         b.hasKey("barrierReceived") and b["barrierReceived"].kind == JArray:
+        recCount = b["barrierReceived"].len
+        break
+    res.add((channelId: ch.id, targetNode: tgt, received: recCount, expected: expCount))
+  result = res

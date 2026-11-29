@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "entries": [
+    {
+      "requestKey": "structured-1",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "{\"verdict\":\"pass\",\"confidence\":0.95}",
+        "finishReason": "stop",
+        "toolCalls": [
+          {
+            "id": "tc-1",
+            "name": "emit_audit",
+            "arguments": {
+              "category": "security",
+              "confidence": 0.95,
+              "ratio": 0.75,
+              "score": 85,
+              "tags": ["core", "c1"],
+              "verdict": "pass"
+            }
+          }
+        ],
+        "usage": {"inputTokens": 16, "outputTokens": 12, "totalTokens": 28, "estimatedCostEur": 0.00012},
+        "rawMeta": null
+      }
+    }
+  ]
+}

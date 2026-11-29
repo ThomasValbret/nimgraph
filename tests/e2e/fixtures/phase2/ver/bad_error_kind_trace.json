@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.1",
+  "runId": "ver-bad-ek",
+  "graphId": "ver_bad_err_kind",
+  "graphHash": "0000000000000000",
+  "initialState": {
+    "schemaVersion": "1.1",
+    "version": 0,
+    "slots": {}
+  },
+  "finalState": {
+    "schemaVersion": "1.1",
+    "version": 0,
+    "slots": {}
+  },
+  "records": [],
+  "infoEvents": [],
+  "status": "failed",
+  "error": {
+    "kind": "retry",
+    "code": "errRetryNotRatified",
+    "message": "Unratified error kind retry",
+    "nodeId": "step_a",
+    "step": 1,
+    "recoverable": false,
+    "meta": {}
+  },
+  "meta": {}
+}

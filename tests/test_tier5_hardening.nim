@@ -1,3 +1,4 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Suite de tests de régression adversariaux Tier 5 (M6 Phase 2 : R12, R28, R32, R37, D2, D6, I2, I9).
 import std/[unittest, json, options, os, strutils, math]
 import core/[ids, types, delta, state, checkpoint, runtime]

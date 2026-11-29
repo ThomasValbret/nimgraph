@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.1",
+  "id": "architect",
+  "name": "System Architect",
+  "interlocutorId": "architect",
+  "color": "cyan",
+  "systemPrompt": "You are a systems architect evaluating modularity and contracts.",
+  "model": "mock-model",
+  "allowedTools": ["doc_index", "doc_search", "doc_extract"],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {"type": "string", "enum": ["content_filter", "length", "stop", "tool_calls"]},
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {"role": "architect"}
+  },
+  "meta": {"role": "architecture"}
+}

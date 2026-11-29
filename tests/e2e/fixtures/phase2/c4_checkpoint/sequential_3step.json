@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.1",
+  "id": "c4_sequential_3step",
+  "name": "C4 Sequential 3-Step LLM Workflow",
+  "motif": "sequential",
+  "maxSteps": 16,
+  "slots": {
+    "prompt": "Evaluate checkpoint resume",
+    "slot_a": null,
+    "slot_b": null,
+    "slot_c": null
+  },
+  "nodes": [
+    { "id": "start", "category": "ncStart", "meta": {} },
+    {
+      "id": "step_a",
+      "category": "ncLlm",
+      "roleId": "architect",
+      "interlocutorId": "architect",
+      "promptTemplate": "Step A: {{prompt}}",
+      "outputSlot": "slot_a",
+      "meta": {}
+    },
+    {
+      "id": "step_b",
+      "category": "ncLlm",
+      "roleId": "developer",
+      "interlocutorId": "developer",
+      "promptTemplate": "Step B from {{slot:slot_a}}",
+      "outputSlot": "slot_b",
+      "meta": {}
+    },
+    {
+      "id": "step_c",
+      "category": "ncLlm",
+      "roleId": "reviewer",
+      "interlocutorId": "reviewer",
+      "promptTemplate": "Step C from {{slot:slot_b}}",
+      "outputSlot": "slot_c",
+      "meta": {}
+    },
+    { "id": "end", "category": "ncEnd", "meta": {} }
+  ],
+  "edges": [
+    { "id": "e1", "from": "start", "to": "step_a", "kind": "mkControl", "semantics": "csDirect", "meta": {} },
+    { "id": "e2", "from": "step_a", "to": "step_b", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e3", "from": "step_b", "to": "step_c", "kind": "mkData", "semantics": "csDirect", "meta": {} },
+    { "id": "e4", "from": "step_c", "to": "end", "kind": "mkControl", "semantics": "csDirect", "meta": {} }
+  ],
+  "meta": {}
+}

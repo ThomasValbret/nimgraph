@@ -1,7 +1,11 @@
+# C11.3 justification: legacy monolithic module pending phased decomposition; kept intact for v1/Phase-2 parity.
 ## Fabriques composables des huit motifs canoniques sur les trois plans et canaux (D1, I6, R1, R2, R15, R31, R34, SPEC 10).
 import std/[json, options]
 import ../core/[ids, types]
 import ../roles/factories
+import ./contracts
+
+export contracts
 
 type
   MotifKind* = enum
@@ -152,6 +156,7 @@ proc buildSequentialMotif*(prompt: string = "", maxSteps: int = 16): GraphDef =
     ],
     meta: %*{"motif": "sequential"}
   )
+  result = attachMotifContracts(result, "sequential")
 
 proc buildRouterMotif*(prompt: string = "", routeChoice: string = "alpha", maxSteps: int = 16): GraphDef =
   ## Construit le motif de routage conditionnel via ncRouter (SPEC 10.2).
@@ -216,6 +221,7 @@ proc buildRouterMotif*(prompt: string = "", routeChoice: string = "alpha", maxSt
     ],
     meta: %*{"motif": "router"}
   )
+  result = attachMotifContracts(result, "router")
 
 proc buildFanOutFanInMotif*(prompt: string = "", maxSteps: int = 16): GraphDef =
   ## Construit le motif fanOutFanIn avec csBroadcast, branches isolées et csBarrier + ncMerge (SPEC 10.3).
@@ -292,6 +298,7 @@ proc buildFanOutFanInMotif*(prompt: string = "", maxSteps: int = 16): GraphDef =
     ],
     meta: %*{"motif": "fanOutFanIn"}
   )
+  result = attachMotifContracts(result, "fanOutFanIn")
 
 proc buildCritiqueLoopMotif*(prompt: string = "", maxIterations: int = 2, maxSteps: int = 24): GraphDef =
   ## Construit le motif critiqueLoop borné par State slots et ncRouter (R31, SPEC 10.4).
@@ -369,6 +376,7 @@ proc buildCritiqueLoopMotif*(prompt: string = "", maxIterations: int = 2, maxSte
     ],
     meta: %*{"motif": "critiqueLoop"}
   )
+  result = attachMotifContracts(result, "critiqueLoop")
 
 proc buildToolLoopMotif*(prompt: string = "", toolName: string = "doc_search",
                          toolArgs: JsonNode = nil, maxIterations: int = 1,
@@ -470,6 +478,7 @@ proc buildToolLoopMotif*(prompt: string = "", toolName: string = "doc_search",
     ],
     meta: %*{"motif": "toolLoop"}
   )
+  result = attachMotifContracts(result, "toolLoop")
 
 proc buildSupervisorMotif*(prompt: string = "", maxSteps: int = 24): GraphDef =
   ## Construit le motif superviseur déléguant aux travailleurs spécialisés via csBroadcast + csBarrier (SPEC 10.6).
@@ -557,6 +566,7 @@ proc buildSupervisorMotif*(prompt: string = "", maxSteps: int = 24): GraphDef =
     ],
     meta: %*{"motif": "supervisor"}
   )
+  result = attachMotifContracts(result, "supervisor")
 
 proc buildConcurrentPanelMotif*(prompt: string = "", maxSteps: int = 24): GraphDef =
   ## Construit le motif concurrentPanel avec interlocuteurs distincts réunis sur csBarrier (SPEC 10.7).
@@ -633,6 +643,7 @@ proc buildConcurrentPanelMotif*(prompt: string = "", maxSteps: int = 24): GraphD
     ],
     meta: %*{"motif": "concurrentPanel"}
   )
+  result = attachMotifContracts(result, "concurrentPanel")
 
 proc buildDebateMotif*(prompt: string = "", rounds: int = 2, maxSteps: int = 32): GraphDef =
   ## Construit le motif debate multi-tours avec barrière csBarrier réinitialisée par tour (R31, SPEC 10.8).
@@ -750,6 +761,7 @@ proc buildDebateMotif*(prompt: string = "", rounds: int = 2, maxSteps: int = 32)
     ],
     meta: %*{"motif": "debate"}
   )
+  result = attachMotifContracts(result, "debate")
 
 proc buildMotif*(kind: MotifKind, prompt: string = "", maxSteps: int = 0): GraphDef =
   ## Construit le GraphDef validable d'un motif donné par MotifKind (SPEC 10).
