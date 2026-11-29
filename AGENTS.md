@@ -137,11 +137,11 @@ Statut : les clauses de ce document sont des propositions normatives prêtes à 
 
 Documentaires (revue du 28 novembre 2026) :
 
-- D1. `ORIGINAL_REQUEST.md` est cité par SI-1 à SI-8 et SPEC 13 comme fondement des arbitrages mais est absent du dépôt.
+- D1. La demande initiale, citée par SI-1 à SI-8 et SPEC 13 comme fondement des arbitrages, n'est pas publiée dans le dépôt ; ses références ont été retirées et les arbitrages sont consignés dans `docs/SPEC-ISSUES.md` (SI-1 à SI-8, C3.1, AC3.2).
 - D2. Aucune CI (pas de `.github/workflows`) ; les résultats de suite déclarés ne sont pas reproductibles depuis le dépôt.
 - D3. Aucun fichier `LICENSE` alors que `nimgraph.nimble` déclare MIT.
 - D4. SI-5 a arbitré Q1 (politique de conflit et sélection de rôle) sans ratification explicite du propriétaire.
-- D5. Masses concentrées : `src/cli/runner.nim` (\~66 Ko, inclut du parsing de conditions), `src/roles/factories.nim` (\~64 Ko), `src/motifs/motifs.nim` (\~35 Ko), `test_cli.nim` (\~71 Ko, découpé en `tests/test_cli_*.nim` par C11.4).
+- D5. Masses concentrées : `src/cli/runner.nim` (\~66 Ko, inclut du parsing de conditions), `src/roles/factories.nim` (\~64 Ko), `src/motifs/motifs.nim` (\~35 Ko), la suite CLI monolithique (\~71 Ko, découpée en `tests/test_cli_*.nim` par C11.4).
 
 Fonctionnelles (revue du 28 novembre 2026) :
 
@@ -269,7 +269,7 @@ Critères d'acceptation :
 
 Exigence :
 
-- C3.1. `ORIGINAL_REQUEST.md` est ajouté au dépôt sous `docs/` (avec les retraits de référence qui s'imposent s'il ne peut pas être publié), ou toutes ses références dans SPEC et SPEC-ISSUES sont retirées et remplacées par le compte rendu des arbitrages dans `docs/SPEC-ISSUES.md`. Un seul des deux états est acceptable ; l'état actuel (références vers un document introuvable) ne l'est pas.
+- C3.1. La demande initiale n'étant pas publiée, toutes ses références dans SPEC et SPEC-ISSUES sont retirées et remplacées par le compte rendu des arbitrages dans `docs/SPEC-ISSUES.md` (SI-1 à SI-8). Toute référence vers un document introuvable est un défaut (AC3.2).
 - C3.2. Un fichier `LICENSE` (MIT, cohérent avec `nimgraph.nimble`) est ajouté à la racine.
 - C3.3. Une CI GitHub Actions couvre, à chaque poussée et à chaque demande de fusion sur `main` : compilation des binaires sur Nim 2.4, `nimble test` (y compris la cible de compilation du noyau seul), la suite e2e Python offline (4 tiers) contre le binaire compilé, et un test de rejeu déterministe (une trace archivée rejouée produit une trace identique). La CI ne lit aucune clé (les tests live restent hors CI).
 - C3.4. L'arbitrage SI-5 (Q1) est ratifié explicitement par le propriétaire du dépôt, ou rejugé ; l'issue est consignée dans `docs/SPEC-ISSUES.md`.
@@ -426,7 +426,7 @@ Exigence :
 - C11.1. `src/cli/runner.nim` est découpé : le parsing de configuration et de conditions quitte le module d'exécution CLI ; la CLI reste un consommateur mince du noyau ; aucune logique d'exécution de graphe n'est dupliquée hors `src/core` et `src/channels`.
 - C11.2. `src/roles/factories.nim` est découpé par catégorie de nœud (fabrique LLM, fabrique d'agrégation, fabrique de fusion, fabrique de routeur) ; chaque fabrique garde une suite de tests dédiée.
 - C11.3. Critère de masse : tout module au-delà de 20 Ko fait l'objet d'une justification écrite en tête de fichier ou d'un plan de découpage ; les nouvelles clauses (C1 à C12) ne s'ajoutent pas aux modules surdimensionnés existants.
-- C11.4. Le test `test_cli.nim` (\~71 Ko) est découpé par fonctionnalité testée ; chaque suite reste jouable isolément via la cible existante.
+- C11.4. La suite CLI monolithique (\~71 Ko) est découpée par fonctionnalité testée ; chaque suite reste jouable isolément via la cible existante.
 
 Critères d'acceptation :
 
