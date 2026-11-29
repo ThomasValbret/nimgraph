@@ -16,7 +16,6 @@ FORBIDDEN_EFFECTS = {
 
 MAX_NEW_BYTES = 20480
 LEGACY_OVERSIZED = {
-    "src/cli/control.nim",
     "src/core/types.nim", "src/motifs/motifs.nim",
     "src/tools/web_tools.nim", "src/tools/doc_tools.nim", "src/tools/sql_tools.nim",
     "src/tools/dev_tools.nim", "src/llm/openai_compat.nim", "src/llm/gemini.nim",
