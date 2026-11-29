@@ -8,6 +8,10 @@ suite "Core Standalone (I3, T1-T6, T8)":
     const coreFiles = [
       staticRead("../src/core/ids.nim"),
       staticRead("../src/core/types.nim"),
+      staticRead("../src/core/types_enums.nim"),
+      staticRead("../src/core/types_model.nim"),
+      staticRead("../src/core/types_ports.nim"),
+      staticRead("../src/core/types_codec.nim"),
       staticRead("../src/core/delta.nim"),
       staticRead("../src/core/state.nim"),
       staticRead("../src/core/graph_codec.nim"),

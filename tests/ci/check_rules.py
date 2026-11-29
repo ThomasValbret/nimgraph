@@ -16,7 +16,7 @@ FORBIDDEN_EFFECTS = {
 
 MAX_NEW_BYTES = 20480
 LEGACY_OVERSIZED = {
-    "src/core/types.nim", "src/motifs/motifs.nim",
+    "src/motifs/motifs.nim",
     "src/tools/web_tools.nim", "src/tools/doc_tools.nim", "src/tools/sql_tools.nim",
     "src/tools/dev_tools.nim", "src/llm/openai_compat.nim", "src/llm/gemini.nim",
     "src/llm/replay.nim", "tests/test_roles.nim",
@@ -161,15 +161,19 @@ def check_br3(root: Path, errs: list[str]) -> None:
 
 
 def check_br4(root: Path, errs: list[str]) -> None:
-    tp = root / "src/core/types.nim"
+    tp = root / "src/core/types_enums.nim"
     if not tp.exists() or "CurrentSchemaVersion*" not in tp.read_text(encoding="utf-8"):
-        errs.append("BR-4: CurrentSchemaVersion* missing")
+        errs.append("BR-4: CurrentSchemaVersion* missing in src/core/types_enums.nim")
+    facade = root / "src/core/types.nim"
+    ftxt = facade.read_text(encoding="utf-8") if facade.exists() else ""
+    if "types_enums" not in ftxt or "types_codec" not in ftxt:
+        errs.append("BR-4: src/core/types.nim facade must re-export types_enums and types_codec")
     req = {
         "src/core/graph.nim": "checkSchemaVersion",
         "src/core/trace.nim": "checkSchemaVersion",
         "src/core/checkpoint.nim": "checkSchemaVersion",
         "src/core/state.nim": "checkSchemaVersion",
-        "src/core/types.nim": "checkSchemaVersion",
+        "src/core/types_codec.nim": "checkSchemaVersion",
         "src/roles/loader.nim": "checkSchemaVersion",
         "src/store/store.nim": "validateSchemaVersion",
         "src/llm/types.nim": "checkLlmSchemaVersion",
@@ -205,9 +209,12 @@ def check_br6_br10(root: Path, errs: list[str]) -> None:
 
 
 def check_br7(root: Path, errs: list[str]) -> None:
-    tp = root / "src/core/types.nim"
+    tp = root / "src/core/types_enums.nim"
     if not tp.exists():
-        errs.append("BR-7: missing types.nim"); return
+        errs.append("BR-7: missing types_enums.nim"); return
+    facade = root / "src/core/types.nim"
+    if not facade.exists() or "types_enums" not in facade.read_text(encoding="utf-8"):
+        errs.append("BR-7: src/core/types.nim facade missing types_enums export")
     txt = tp.read_text(encoding="utf-8")
     mv = re.search(r'CurrentSchemaVersion\*\s*=\s*"([^"]+)"', txt)
     ver = mv.group(1) if mv else ""
