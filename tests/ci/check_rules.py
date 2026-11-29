@@ -17,11 +17,16 @@ FORBIDDEN_EFFECTS = {
 MAX_NEW_BYTES = 20480
 LEGACY_OVERSIZED = {
     "src/cli/control.nim",
-    "src/core/runtime.nim", "src/core/types.nim", "src/motifs/motifs.nim",
+    "src/core/types.nim", "src/motifs/motifs.nim",
     "src/tools/web_tools.nim", "src/tools/doc_tools.nim", "src/tools/sql_tools.nim",
     "src/tools/dev_tools.nim", "src/llm/openai_compat.nim", "src/llm/gemini.nim",
     "src/llm/replay.nim", "tests/test_roles.nim",
     "tests/test_llm.nim", "tests/test_core_standalone.nim", "tests/test_tier5_hardening.nim",
+}
+# BR-2 : seuls state et la famille runtime (C11.1, décomposition de runtime.nim) importent delta.
+BR2_DELTA_IMPORTERS = {
+    "src/core/state.nim", "src/core/runtime.nim", "src/core/runtime_types.nim", "src/core/replay.nim",
+    "src/core/run_state.nim", "src/core/run_stage_commit.nim",
 }
 LEGACY_PY = {
     "tests/e2e/harness.py", "tests/e2e/stub_orch.py",
@@ -136,7 +141,7 @@ def check_br2(root: Path, errs: list[str]) -> None:
         if rel == "src/core/delta.nim":
             continue
         raw = p.read_text(encoding="utf-8")
-        if rel not in ("src/core/state.nim", "src/core/runtime.nim"):
+        if rel not in BR2_DELTA_IMPORTERS:
             for mod in parse_imports(raw):
                 if mod.split("/")[-1] == "delta":
                     errs.append(f"BR-2: disallowed delta import in {rel}")
@@ -146,7 +151,7 @@ def check_br2(root: Path, errs: list[str]) -> None:
 
 
 def check_br3(root: Path, errs: list[str]) -> None:
-    for rel in ("src/core/runtime.nim", "src/core/validate.nim", "src/channels/channels.nim"):
+    for rel in ("src/core/run_stage_outcomes.nim", "src/core/validate.nim", "src/channels/channels.nim"):
         p = root / rel
         if not p.exists() or "mkInfo" not in p.read_text(encoding="utf-8"):
             errs.append(f"BR-3: missing mkInfo guard in {rel}")
