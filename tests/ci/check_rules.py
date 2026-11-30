@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from check_ac_coverage import check_ac_coverage
 
 FORBIDDEN_ORIGIN = "ORIGINAL_" + "REQUEST.md"
 FORBIDDEN_PLAN = "PLAN." + "md"
@@ -293,7 +294,7 @@ def check_docs_and_secrets(root: Path, errs: list[str]) -> None:
     ag = root / "AGENTS.md"
     if ag.exists() and FORBIDDEN_ORIGIN in ag.read_text(encoding="utf-8").split("<!-- Phase 2 normative addition", 1)[0]:
         errs.append(f"C3.1: forbidden {FORBIDDEN_ORIGIN} in AGENTS.md part 1")
-    for doc_rel in ("AGENTS.md", "README.md", "docs/SPEC.md", "docs/SPEC2.md", "docs/SPEC-ISSUES.md"):
+    for doc_rel in ("AGENTS.md", "README.md", "docs/SPEC.md", "docs/SPEC2.md", "docs/SPEC-ISSUES.md", "docs/AC_COVERAGE.md"):
         dp = root / doc_rel
         if not dp.exists():
             errs.append(f"AC3.2: missing {doc_rel}"); continue
@@ -335,7 +336,7 @@ def check_sizes(root: Path, errs: list[str]) -> None:
 
 def run_all(root: Path) -> list[str]:
     errs: list[str] = []
-    for fn in (check_br1, check_br2, check_br3, check_br4, check_br5, check_br6_br10, check_br7, check_br8, check_br9, check_docs_and_secrets, check_sizes):
+    for fn in (check_br1, check_br2, check_br3, check_br4, check_br5, check_br6_br10, check_br7, check_br8, check_br9, check_docs_and_secrets, check_ac_coverage, check_sizes):
         fn(root, errs)
     return errs
 
@@ -359,6 +360,10 @@ def run_self_test(repo_root: Path) -> int:
         if base_errs:
             print("SELF-TEST FAILED: clean baseline errors:", base_errs, file=sys.stderr)
             return 1
+        cov_orig = (base / "docs/AC_COVERAGE.md").read_text(encoding="utf-8")
+        cov_no_ac123 = "\n".join(ln for ln in cov_orig.splitlines() if not ln.startswith("| `AC12.3` |")) + "\n"
+        cov_bad_path = cov_orig.replace("`tests/test_payload_motifs.nim`", "`tests/test_nonexistent_ac_gap.nim`", 1)
+        cov_manquante = cov_orig.replace("| `couverte` |", "| `manquante` |", 1)
         mutations = [
             ("BR-1 inheritance", "src/core/bad_inh.nim", "type Bad* = object of RootObj\n"),
             ("BR-5 blind catch", "src/core/bad_catch.nim", "proc f() =\n  try:\n    discard\n  except error:\n    discard\n"),
@@ -366,6 +371,9 @@ def run_self_test(repo_root: Path) -> int:
             ("BR-10 store->core", "src/store/bad_dep.nim", "import ../core/types\nproc f() = discard\n"),
             ("AC3.2 broken doc ref", "docs/SPEC.md", "\nSee `docs/MISSING_DOC.md`.\n"),
             ("C11.3 oversized file", "src/core/bad_big.nim", "let x = 1\n" * 2600),
+            ("AC-COV missing AC", "docs/AC_COVERAGE.md", cov_no_ac123),
+            ("AC-COV nonexistent test path", "docs/AC_COVERAGE.md", cov_bad_path),
+            ("AC-COV status manquante", "docs/AC_COVERAGE.md", cov_manquante),
         ]
         for idx, (label, rel, content) in enumerate(mutations):
             cdir = Path(tmp) / f"case_{idx}"
@@ -375,7 +383,7 @@ def run_self_test(repo_root: Path) -> int:
             if not run_all(cdir):
                 print(f"SELF-TEST FAILED: '{label}' passed unexpectedly!", file=sys.stderr)
                 return 1
-    print("SELF-TEST OK: clean baseline passed and all 6 blocking-rule mutations failed closed.")
+    print("SELF-TEST OK: clean baseline passed and all 9 blocking-rule mutations failed closed.")
     return 0
 
 
