@@ -15,7 +15,7 @@ Sources, toutes vérifiées le 28 novembre 2026 :
 - La revue statique du 28 novembre 2026 : conformité (zéro héritage, noyau autonome, échec fermé, sérialisation canonique) et dettes (contrats sémantiques absents, conditions d'arête en chaîne, snapshot complet par nœud, porte humaine absente, masses de code, hygiène de dépôt).
 - Les demandes d'extension de nimFactory, consommateur de première partie de nimgraph, avec le défaut réel constaté (PR #5 : deux commandes concurrentes sur la même étape atteignaient toutes deux le fournisseur) et sa règle J03 (un effet externe d'issue inconnue est présenté à la politique du consommateur, jamais converti ni relancé automatiquement).
 
-Statut : les clauses de ce document sont des propositions normatives prêtes à implémentation, sauf décision marquée `À RATIFIER` (section 5 et clause C9), qui exige un arbitrage explicite du propriétaire du dépôt avant gel.
+Statut : les clauses de ce document sont normatives et prêtes à implémentation. Les gels `C-VER-1` (section 5) et `C9` sont ratifiés : `SI-10` (`C-VER-1.1`/`C-VER-1.2`, `C9.1`), `SI-5` (`C3.4`/`Q1`), `SI-19` (`rsWaiting`) ; toute nouvelle question ouverte reste bloquante jusqu'à décision explicite du propriétaire (`docs/SPEC-ISSUES.md`).
 
 ## 2. Constat : capacités acquises (base de départ)
 
@@ -73,14 +73,14 @@ Secondaires (P2), extensions de confort et intégrations :
 11. C11, découpage des modules : hygiène, à faire avant que les masses ne rendent les modules inintervenables.
 12. C12, adaptateurs nimagent : consomme C2, C5, C6 et le rappel de confirmation de C9 ; dernier de la chaîne.
 
-## 5. C-VER-1 : versionnage des sommes fermées (À RATIFIER)
+## 5. C-VER-1 : versionnage des sommes fermées (RATIFIÉ, SI-10)
 
 SPEC 1 ferme les énumérations par version majeure et interdit l'ajout de cas en 1.x. La phase 2 exige deux ajouts de cas : une catégorie de nœud (C9) et un genre d'erreur (C2). Proposition :
 
 - C-VER-1.1. SPEC 2 autorise l'extension fermée de `ErrorKind` par `ekStale = "stale"` (C2) et de `NodeCategory` par `ncHuman = "human"` (C9). Aucun autre ajout de cas en 1.x.
 - C-VER-1.2. `CurrentSchemaVersion` passe de `"1.0"` à `"1.1"` dès la première clause livrée qui produit un de ces cas. Tout artefact persisté porte `"1.1"`. Un consommateur 1.0 rejette explicitement tout artefact `"1.1"` ; un consommateur 1.1 rejette toute valeur d'énumération inconnue. Aucun décodage au mieux (SPEC 1 I2/R9).
-- C-VER-1.3. Alternative sans rupture si le propriétaire refuse le basculement : conserver `"1.0"` et coder ces erreurs comme `ekContract` avec code typé distinct (`"errStaleEpoch"`, `"errLeaseRefused"`). Le filtrage fermé est alors impossible ; la cohérence avec SPEC 1 est maximale. Un des deux choix DOIT être ratifié avant le gel de M7.
-- C-VER-1.4. Chaque sous-clause marquée `À RATIFIER` dans ce document est consignée dans `docs/SPEC-ISSUES.md` dès ratification ou refus.
+- C-VER-1.3. Alternative sans rupture (non retenue) : conserver `"1.0"` et coder ces erreurs comme `ekContract` avec code typé distinct (`"errStaleEpoch"`, `"errLeaseRefused"`). Le filtrage fermé est alors impossible. **Refusée** au profit de `C-VER-1.1`/`C-VER-1.2` (`SI-10`).
+- C-VER-1.4. Les ratifications et refus de `C-VER-1` / `C9` sont consignés dans `docs/SPEC-ISSUES.md` (`SI-10`, `SI-19`) ; aucune sous-clause de ce document ne reste en attente de ratification.
 
 ## 6. C1 : contrats de charge utile sémantique (P0)
 
@@ -288,11 +288,11 @@ Critères d'acceptation :
 - AC8.2. Un sous-graphe en échec applique sa politique sans corrompre l'état du parent (test avec les deux politiques `jpAllRequired` et `jpFirstSuccess`).
 - AC8.3. Un sous-graphe consommant du budget dépasse le plafond du parent uniquement si le parent l'autorise par configuration ; sinon échec fermé typé.
 
-## 14. C9 : porte humaine (P2) (À RATIFIER)
+## 14. C9 : porte humaine (P2) (RATIFIÉ, SI-10 / SI-19)
 
 Exigence (rétablit l'intention de SPEC 1 v0, absente du v1 livré, point D9) :
 
-- C9.1. La catégorie `ncHuman` est ajoutée selon C-VER-1.2 (ratification requise : c'est un ajout de cas d'énumération).
+- C9.1. La catégorie `ncHuman` est ajoutée selon C-VER-1.2 (`SI-10` : ajout de cas d'énumération ratifié).
 - C9.2. Le nœud humain attend une entrée externe identifiée par `(RunId, NodeId)` via le Store ; en son absence, le run se termine avec un statut d'attente persisté et un checkpoint (C4) ; la reprise avec entrée présente continue normalement.
 - C9.3. L'entrée humaine est validée contre le `payloadContract` de l'arête sortante (C1) ; une entrée non conforme est refusée fermement, sans quitter l'attente.
 - C9.4. Le rappel de confirmation humaine est remonté à un hôte injecté (même motif d'injection que le rappel de C12.3) ; le noyau ne sait pas ce qu'est un humain, il sait seulement attendre une entrée validée.
@@ -372,7 +372,7 @@ La numérotation continue celle de SPEC 1 (M0 à M6 terminés). Mêmes règles d
   - M9.1 : C7 (politiques de jointure, attente bornée csQueue ; dépend de M8.3 pour les reçus).
   - M9.2 : C8 (composition programmatique et sous-graphes ; dépend de M9.1, M8.2, M8.1).
 - M10 (P2), parallélisable :
-  - M10.1 : C9 (porte humaine, après ratification C-VER-1).
+  - M10.1 : C9 (porte humaine ; `C-VER-1` / `SI-10` ratifiés).
   - M10.2 : C10 (grammaire fermée des conditions).
   - M10.3 : C11 (découpage des modules).
   - M10.4 : C12 (adaptateurs nimagent ; dépend de M7.3, M8.2, M8.3 et du motif d'hôte de M10.1).
