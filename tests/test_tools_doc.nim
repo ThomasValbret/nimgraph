@@ -39,15 +39,21 @@ proc seedSyntheticDocs(ws: string, brokenLink: bool = false) =
 
 suite "Tools Doc (T10, R2, R12, R21)":
   test "T1/D7: static audit of zero forbidden imports and zero inheritance in doc_tools":
-    const docSrc = staticRead("../src/tools/doc_tools.nim")
-    for pat in ["of RootObj", "of CatchableError", "of Exception"]:
-      check(not docSrc.contains(pat))
-    for line in docSrc.splitLines():
-      let trimmed = line.strip()
-      if trimmed.startsWith("import ") or trimmed.startsWith("from "):
-        for modName in ["core", "channels", "roles", "motifs", "llm", "store", "cli", "re", "db_sqlite"]:
-          check(not trimmed.contains("/" & modName))
-          check(not trimmed.contains(" " & modName))
+    const docFiles = [
+      staticRead("../src/tools/doc_tools.nim"),
+      staticRead("../src/tools/doc_parse.nim"),
+      staticRead("../src/tools/doc_query.nim"),
+      staticRead("../src/tools/doc_verify.nim")
+    ]
+    for docSrc in docFiles:
+      for pat in ["of RootObj", "of CatchableError", "of Exception"]:
+        check(not docSrc.contains(pat))
+      for line in docSrc.splitLines():
+        let trimmed = line.strip()
+        if trimmed.startsWith("import ") or trimmed.startsWith("from "):
+          for modName in ["core", "channels", "roles", "motifs", "llm", "store", "cli", "re", "db_sqlite"]:
+            check(not trimmed.contains("/" & modName))
+            check(not trimmed.contains(" " & modName))
 
   test "doc_index, doc_search (literal regex-safe), doc_extract, doc_check on synthetic workspace":
     let tmp = makeTempRoot("syn")
