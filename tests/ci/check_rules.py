@@ -20,7 +20,7 @@ LEGACY_OVERSIZED = {
     "src/tools/web_tools.nim", "src/tools/doc_tools.nim", "src/tools/sql_tools.nim",
     "src/tools/dev_tools.nim", "src/llm/openai_compat.nim", "src/llm/gemini.nim",
     "src/llm/replay.nim",
-    "tests/test_core_standalone.nim", "tests/test_tier5_hardening.nim",
+    "tests/test_tier5_hardening.nim",
 }
 # BR-2 : seuls state et la famille runtime (C11.1, décomposition de runtime.nim) importent delta.
 BR2_DELTA_IMPORTERS = {
