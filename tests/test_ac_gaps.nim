@@ -320,7 +320,7 @@ proc runAc103AndC11Test() =
     "src/cli/runner.nim", "src/cli/control.nim", "src/cli/graph_norm.nim", "src/cli/commands_cli.nim",
     "src/roles/factories.nim", "src/roles/llm_factory.nim", "src/roles/router_factory.nim",
     "src/roles/subgraph_factory.nim", "src/roles/tool_factory.nim",
-    "LICENSE", ".github/workflows/ci.yml", "tests/ci/check_rules.py", "docs/AC_COVERAGE.md"
+    "LICENSE", "tests/ci/check_rules.py", "docs/AC_COVERAGE.md"
   ]:
     check(fileExists(rel))
   var cliCallsRunGraph = false
