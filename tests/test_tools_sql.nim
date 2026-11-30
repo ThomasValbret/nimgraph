@@ -45,15 +45,19 @@ proc seedRealSqliteFile(dbPath: string, sqlScript: string) =
 
 suite "Tools SQL (T10, R2, R12, R21)":
   test "T1/D7: static audit of zero forbidden imports and zero inheritance in sql_tools":
-    const sqlSrc = staticRead("../src/tools/sql_tools.nim")
-    for pat in ["of RootObj", "of CatchableError", "of Exception"]:
-      check(not sqlSrc.contains(pat))
-    for line in sqlSrc.splitLines():
-      let trimmed = line.strip()
-      if trimmed.startsWith("import ") or trimmed.startsWith("from "):
-        for modName in ["core", "channels", "roles", "motifs", "llm", "store", "cli", "re", "db_sqlite"]:
-          check(not trimmed.contains("/" & modName))
-          check(not trimmed.contains(" " & modName))
+    const sqlFiles = [
+      staticRead("../src/tools/sql_tools.nim"),
+      staticRead("../src/tools/sql_sqlite.nim")
+    ]
+    for sqlSrc in sqlFiles:
+      for pat in ["of RootObj", "of CatchableError", "of Exception"]:
+        check(not sqlSrc.contains(pat))
+      for line in sqlSrc.splitLines():
+        let trimmed = line.strip()
+        if trimmed.startsWith("import ") or trimmed.startsWith("from "):
+          for modName in ["core", "channels", "roles", "motifs", "llm", "store", "cli", "re", "db_sqlite"]:
+            check(not trimmed.contains("/" & modName))
+            check(not trimmed.contains(" " & modName))
 
   test ":memory: with setupSql, type mapping, sql_schema, and sql_check string + object assertions":
     let tmp = makeTempRoot("mem")

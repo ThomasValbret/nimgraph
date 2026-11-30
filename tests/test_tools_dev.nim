@@ -37,7 +37,8 @@ suite "Tools Dev & Provider (T10, R2, R12, R21, R29)":
       staticRead("../src/tools/doc_parse.nim"),
       staticRead("../src/tools/doc_query.nim"),
       staticRead("../src/tools/doc_verify.nim"),
-      staticRead("../src/tools/sql_tools.nim")
+      staticRead("../src/tools/sql_tools.nim"),
+      staticRead("../src/tools/sql_sqlite.nim")
     ]
     const forbiddenTokens = ["of RootObj", "of CatchableError", "of Exception"]
     const forbiddenImports = ["core", "channels", "roles", "motifs", "llm", "store", "cli", "re", "db_sqlite"]
