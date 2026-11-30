@@ -17,7 +17,7 @@ FORBIDDEN_EFFECTS = {
 
 MAX_NEW_BYTES = 20480
 LEGACY_OVERSIZED = {
-    "src/llm/openai_compat.nim", "src/llm/gemini.nim",
+    "src/llm/gemini.nim",
     "src/llm/replay.nim",
 }
 # BR-2 : seuls state et la famille runtime (C11.1, décomposition de runtime.nim) importent delta.
