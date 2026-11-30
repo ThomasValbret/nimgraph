@@ -257,6 +257,7 @@ proc isBlockedIpv6*(ip: IpAddress): bool =
   result = false
 
 proc normalizeHostForCheck*(rawHost: string): string =
+  ## Normalise un hôte (casse, crochets IPv6, point final) avant les contrôles SSRF.
   var h = rawHost.strip().toLowerAscii()
   if h.len >= 2 and h[0] == '[' and h[^1] == ']':
     h = h[1 .. ^2]
@@ -308,6 +309,7 @@ proc isBlockedHostname(host: string): bool =
   result = false
 
 proc isLiteralIpHost*(host: string): bool =
+  ## Indique si l'hôte est une adresse IP littérale (IPv4 inet_aton ou parseIpAddress).
   let h = normalizeHostForCheck(host)
   if h.len == 0:
     result = false

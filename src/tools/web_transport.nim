@@ -110,6 +110,7 @@ proc defaultHttpFetcher*(fixturePath: string = ""): HttpFetcher =
   )
 
 proc effectivePortForUri*(u: Uri): int =
+  ## Retourne le port effectif d'une URI (explicite ou défaut http/https).
   if u.port.len > 0:
     try:
       result = parseInt(u.port)
