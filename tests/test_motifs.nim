@@ -33,6 +33,7 @@ suite "Motifs (T1, T2, T6, T8, T11, SPEC 10)":
       staticRead("../src/motifs/motifs_linear.nim"),
       staticRead("../src/motifs/motifs_loops.nim"),
       staticRead("../src/motifs/motifs_multi.nim"),
+      staticRead("../src/motifs/motifs_debate_arb.nim"),
       staticRead("../src/motifs/contracts.nim")
     ]
     for motifSrc in motifFiles:

@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "1.0",
+  "entries": [
+    {
+      "requestKey": "arb-step-1",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "continuer:architect",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {
+          "inputTokens": 4,
+          "outputTokens": 2,
+          "totalTokens": 6,
+          "estimatedCostEur": 0.0001
+        },
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "arb-step-2",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Arch turn one",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {
+          "inputTokens": 4,
+          "outputTokens": 2,
+          "totalTokens": 6,
+          "estimatedCostEur": 0.0001
+        },
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "arb-step-3",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "continuer:architect",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {
+          "inputTokens": 4,
+          "outputTokens": 2,
+          "totalTokens": 6,
+          "estimatedCostEur": 0.0001
+        },
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "arb-step-4",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Arch turn two consecutive",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {
+          "inputTokens": 4,
+          "outputTokens": 2,
+          "totalTokens": 6,
+          "estimatedCostEur": 0.0001
+        },
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "arb-step-5",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "continuer:pass",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {
+          "inputTokens": 4,
+          "outputTokens": 2,
+          "totalTokens": 6,
+          "estimatedCostEur": 0.0001
+        },
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "arb-step-6",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "continuer:reviewer",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {
+          "inputTokens": 4,
+          "outputTokens": 2,
+          "totalTokens": 6,
+          "estimatedCostEur": 0.0001
+        },
+        "rawMeta": null
+      }
+    },
+    {
+      "requestKey": "arb-step-7",
+      "model": "mock-model",
+      "chunks": [],
+      "error": null,
+      "response": {
+        "model": "mock-model",
+        "content": "Reviewer after pass",
+        "finishReason": "stop",
+        "toolCalls": [],
+        "usage": {
+          "inputTokens": 4,
+          "outputTokens": 2,
+          "totalTokens": 6,
+          "estimatedCostEur": 0.0001
+        },
+        "rawMeta": null
+      }
+    }
+  ]
+}

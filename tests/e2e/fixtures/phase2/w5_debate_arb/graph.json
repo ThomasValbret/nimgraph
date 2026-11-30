@@ -1,0 +1,910 @@
+{
+  "channels": [
+    {
+      "allowedKinds": [
+        "control",
+        "data",
+        "error"
+      ],
+      "capacity": 0,
+      "id": "ch_direct",
+      "meta": null,
+      "semantics": "direct"
+    },
+    {
+      "allowedKinds": [
+        "control",
+        "data",
+        "error"
+      ],
+      "capacity": 64,
+      "id": "floor.log",
+      "meta": null,
+      "semantics": "queue"
+    }
+  ],
+  "conflictPolicy": "fail_closed",
+  "edges": [
+    {
+      "channelId": "floor.log",
+      "condition": "",
+      "fromNode": "seat_architect",
+      "id": "e_arch_floor",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000.0,
+              "min": 0.0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "slotId": null,
+      "toNode": "floor_sink_arch"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "floor_sink_arch",
+      "id": "e_arch_gate",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "turn_gate"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "close_out",
+      "id": "e_close_end",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "end"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "turn_gate",
+      "id": "e_gate_close",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "close_out"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "turn_gate",
+      "id": "e_gate_mod",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": {
+        "loopBack": true
+      },
+      "slotId": null,
+      "toNode": "moderator_select"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "moderator_select",
+      "id": "e_mod_r",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "closedSum": [
+            "continuer(participant)",
+            "cloturer"
+          ],
+          "costModel": "one_moderator_call_per_turn",
+          "semanticRole": "speaker_selection"
+        },
+        "root": {
+          "required": {
+            "content": {
+              "enum": [
+                "cloturer",
+                "continuer:architect",
+                "continuer:pass",
+                "continuer:reviewer"
+              ],
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "slotId": null,
+      "toNode": "arb_router"
+    },
+    {
+      "channelId": "floor.log",
+      "condition": "",
+      "fromNode": "typed_pass",
+      "id": "e_pass_floor",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "slotId": null,
+      "toNode": "floor_sink_pass"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "floor_sink_pass",
+      "id": "e_pass_gate",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "turn_gate"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "arb_router",
+      "id": "e_r_arch",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": "selection",
+      "toNode": "seat_architect"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "arb_router",
+      "id": "e_r_close",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": "selection",
+      "toNode": "close_out"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "arb_router",
+      "id": "e_r_pass",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": "selection",
+      "toNode": "typed_pass"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "arb_router",
+      "id": "e_r_rev",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": "selection",
+      "toNode": "seat_reviewer"
+    },
+    {
+      "channelId": "floor.log",
+      "condition": "",
+      "fromNode": "seat_reviewer",
+      "id": "e_rev_floor",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000.0,
+              "min": 0.0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "slotId": null,
+      "toNode": "floor_sink_rev"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "floor_sink_rev",
+      "id": "e_rev_gate",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "turn_gate"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "start",
+      "id": "e_start",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "slotId": null,
+      "toNode": "moderator_select"
+    }
+  ],
+  "entryNode": "start",
+  "id": "motif_debate_arbitration",
+  "maxSteps": 40,
+  "meta": {
+    "costModel": "one_moderator_call_per_turn",
+    "floorLogChannel": "floor.log",
+    "floorLogNote": "SI-33: csAppendLog not in closed ChannelSemantics; composed as named csQueue",
+    "floorLogSemantics": "csQueue",
+    "includeDuel": false,
+    "maxTurns": 4,
+    "motif": "debateArbitration",
+    "selectionEnum": [
+      "continuer:architect",
+      "continuer:reviewer",
+      "continuer:pass",
+      "cloturer"
+    ],
+    "w5_3": true
+  },
+  "name": "Speaker-Arbitration Debate Motif",
+  "nodes": [
+    {
+      "category": "router",
+      "config": {
+        "defaultTarget": "close_out",
+        "routes": [
+          {
+            "equals": "cloturer",
+            "target": "close_out",
+            "whenSlot": "selection"
+          },
+          {
+            "equals": "continuer:architect",
+            "target": "seat_architect",
+            "whenSlot": "selection"
+          },
+          {
+            "equals": "continuer:reviewer",
+            "target": "seat_reviewer",
+            "whenSlot": "selection"
+          },
+          {
+            "equals": "continuer:pass",
+            "target": "typed_pass",
+            "whenSlot": "selection"
+          }
+        ]
+      },
+      "factoryId": "router",
+      "id": "arb_router",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [
+        "selection"
+      ],
+      "roleId": "",
+      "toolName": "",
+      "writes": []
+    },
+    {
+      "category": "merge",
+      "config": {
+        "joinPolicy": "first_success",
+        "mergeMode": "concat",
+        "outputSlot": "consensus"
+      },
+      "factoryId": "merge",
+      "id": "close_out",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [
+        "floor_log",
+        "selection"
+      ],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "consensus"
+      ]
+    },
+    {
+      "category": "end",
+      "config": null,
+      "factoryId": "",
+      "id": "end",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": []
+    },
+    {
+      "category": "merge",
+      "config": {
+        "iterationSlot": "turn",
+        "maxIterations": 4,
+        "mergeMode": "concat",
+        "outputSlot": "floor_log",
+        "sourceSlots": [
+          "floor_log",
+          "last_act"
+        ]
+      },
+      "factoryId": "merge",
+      "id": "floor_sink_arch",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "floor_log",
+        "turn"
+      ]
+    },
+    {
+      "category": "merge",
+      "config": {
+        "iterationSlot": "turn",
+        "maxIterations": 4,
+        "mergeMode": "concat",
+        "outputSlot": "floor_log",
+        "sourceSlots": [
+          "floor_log",
+          "last_act"
+        ]
+      },
+      "factoryId": "merge",
+      "id": "floor_sink_pass",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "floor_log",
+        "turn"
+      ]
+    },
+    {
+      "category": "merge",
+      "config": {
+        "iterationSlot": "turn",
+        "maxIterations": 4,
+        "mergeMode": "concat",
+        "outputSlot": "floor_log",
+        "sourceSlots": [
+          "floor_log",
+          "last_act"
+        ]
+      },
+      "factoryId": "merge",
+      "id": "floor_sink_rev",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "floor_log",
+        "turn"
+      ]
+    },
+    {
+      "category": "llm",
+      "config": {
+        "outputSlot": "selection",
+        "promptTemplate": "Select next speaker for turn {{slot:turn}} on {{prompt}}. Floor so far: {{slot:floor_log}}. Reply with exactly one of: continuer:architect, continuer:reviewer, continuer:pass, cloturer"
+      },
+      "factoryId": "llm",
+      "id": "moderator_select",
+      "interlocutorId": "moderator",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "closedSum": [
+            "continuer(participant)",
+            "cloturer"
+          ],
+          "costModel": "one_moderator_call_per_turn",
+          "semanticRole": "speaker_selection"
+        },
+        "root": {
+          "required": {
+            "content": {
+              "enum": [
+                "cloturer",
+                "continuer:architect",
+                "continuer:pass",
+                "continuer:reviewer"
+              ],
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "floor_log",
+        "prompt",
+        "turn"
+      ],
+      "roleId": "moderator_selector",
+      "toolName": "",
+      "writes": [
+        "selection"
+      ]
+    },
+    {
+      "category": "llm",
+      "config": {
+        "outputSlot": "last_act",
+        "promptTemplate": "Architect speak on {{prompt}} | floor: {{slot:floor_log}}"
+      },
+      "factoryId": "llm",
+      "id": "seat_architect",
+      "interlocutorId": "architect",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000.0,
+              "min": 0.0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "architect"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "floor_log",
+        "prompt"
+      ],
+      "roleId": "architect",
+      "toolName": "",
+      "writes": [
+        "last_act"
+      ]
+    },
+    {
+      "category": "llm",
+      "config": {
+        "outputSlot": "last_act",
+        "promptTemplate": "Reviewer speak on {{prompt}} | floor: {{slot:floor_log}}"
+      },
+      "factoryId": "llm",
+      "id": "seat_reviewer",
+      "interlocutorId": "reviewer",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "critique"
+        },
+        "root": {
+          "optional": {
+            "round": {
+              "max": 1000.0,
+              "min": 0.0,
+              "type": "int"
+            }
+          },
+          "required": {
+            "content": {
+              "type": "string"
+            },
+            "finishReason": {
+              "enum": [
+                "content_filter",
+                "length",
+                "stop",
+                "tool_calls"
+              ],
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "roleId": {
+              "enum": [
+                "reviewer"
+              ],
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            },
+            "toolCalls": {
+              "items": {
+                "required": {
+                  "arguments": {
+                    "type": "object"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [
+        "floor_log",
+        "prompt"
+      ],
+      "roleId": "reviewer",
+      "toolName": "",
+      "writes": [
+        "last_act"
+      ]
+    },
+    {
+      "category": "start",
+      "config": null,
+      "factoryId": "",
+      "id": "start",
+      "interlocutorId": "",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": []
+    },
+    {
+      "category": "router",
+      "config": {
+        "defaultTarget": "moderator_select",
+        "routes": [
+          {
+            "gte": 4,
+            "target": "close_out",
+            "whenSlot": "turn"
+          }
+        ]
+      },
+      "factoryId": "router",
+      "id": "turn_gate",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [
+        "turn"
+      ],
+      "roleId": "",
+      "toolName": "",
+      "writes": []
+    },
+    {
+      "category": "merge",
+      "config": {
+        "mergeMode": "concat",
+        "outputSlot": "last_act"
+      },
+      "factoryId": "merge",
+      "id": "typed_pass",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [
+        "pass_token"
+      ],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "last_act"
+      ]
+    }
+  ],
+  "schemaVersion": "1.1",
+  "slots": [
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "consensus",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "floor_log",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "last_act",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "pass",
+      "id": "pass_token",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "W5.3 floor arbitration",
+      "id": "prompt",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "selection",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": 0,
+      "id": "turn",
+      "required": false,
+      "slotType": "int"
+    }
+  ]
+}

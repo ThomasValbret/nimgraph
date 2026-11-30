@@ -105,6 +105,70 @@ proc setNodeContract(g: var GraphDef, nodeIdStr: string, c: PayloadContract) =
     if $g.nodes[i].id == nodeIdStr:
       g.nodes[i].payloadContract = some(c)
 
+const
+  SelectContinuerArchitect* = "continuer:architect"
+  SelectContinuerReviewer* = "continuer:reviewer"
+  SelectContinuerPass* = "continuer:pass"
+  SelectContinuerDuelA* = "continuer:duel_a"
+  SelectContinuerDuelB* = "continuer:duel_b"
+  SelectCloturer* = "cloturer"
+
+proc speakerSelectionValues*(includeDuel: bool): seq[string] =
+  ## Valeurs fermées du sélecteur (somme continuer(participant)|cloturer encodée en énumération C1).
+  result = @[
+    SelectContinuerArchitect,
+    SelectContinuerReviewer,
+    SelectContinuerPass,
+    SelectCloturer
+  ]
+  if includeDuel:
+    result.add(SelectContinuerDuelA)
+    result.add(SelectContinuerDuelB)
+
+proc speakerSelectContract*(includeDuel: bool = false): PayloadContract =
+  ## Contrat de sortie du modérateur-sélecteur : content ∈ énumération fermée (C1, W5.3).
+  let vals = speakerSelectionValues(includeDuel)
+  result = makeContract(
+    pNode(
+      pvtObject,
+      required = [
+        ("content", pNode(pvtString, enumVals = vals)),
+        ("finishReason", pNode(pvtString, enumVals = ["content_filter", "length", "stop", "tool_calls"])),
+        ("model", pNode(pvtString)),
+        ("roleId", pNode(pvtString)),
+        ("slot", pNode(pvtString)),
+        ("toolCalls", pNode(pvtArray, items = @[
+          pNode(
+            pvtObject,
+            required = [
+              ("arguments", pNode(pvtObject)),
+              ("id", pNode(pvtString)),
+              ("name", pNode(pvtString))
+            ]
+          )
+        ]))
+      ]
+    ),
+    %*{
+      "semanticRole": "speaker_selection",
+      "closedSum": ["continuer(participant)", "cloturer"],
+      "costModel": "one_moderator_call_per_turn"
+    }
+  )
+
+proc passContributionContract*(): PayloadContract =
+  ## Contrat du jeton de passe typé (tour sans contribution verbale, W5.3).
+  result = makeContract(
+    pNode(
+      pvtObject,
+      required = [
+        ("kind", pNode(pvtString, enumVals = ["pass"])),
+        ("slot", pNode(pvtString))
+      ]
+    ),
+    %*{"semanticRole": "typed_pass"}
+  )
+
 proc attachMotifContracts*(g: GraphDef, motifName: string): GraphDef =
   ## Attache les contrats sémantiques de charge utile aux nœuds et arêtes d'un motif (C1.6).
   var res = g
@@ -227,6 +291,36 @@ proc attachMotifContracts*(g: GraphDef, motifName: string): GraphDef =
     res.setEdgeContract("e8", m)
     res.setEdgeContract("e9", m)
     res.setEdgeContract("e10", dec)
+  of "debateArbitration":
+    var includeDuel = false
+    for n in res.nodes:
+      if $n.id == "seat_duel_a":
+        includeDuel = true
+        break
+    let sel = speakerSelectContract(includeDuel)
+    let cA = critiqueContract(["architect"])
+    let cR = critiqueContract(["reviewer"])
+    # Conserver le payloadContract du sélecteur s'il est déjà posé par la fabrique.
+    var hasSel = false
+    for n in res.nodes:
+      if $n.id == "moderator_select" and n.payloadContract.isSome:
+        hasSel = true
+        break
+    if not hasSel:
+      res.setNodeContract("moderator_select", sel)
+    res.setNodeContract("seat_architect", cA)
+    res.setNodeContract("seat_reviewer", cR)
+    # Les nœuds concat (typed_pass/floor_sink/close_out) émettent merged:string —
+    # hors forme object de mergedContract (C1.6) ; pas de payloadContract sur ces arêtes.
+    res.setEdgeContract("e_start", t)
+    res.setEdgeContract("e_mod_r", sel)
+    res.setEdgeContract("e_arch_floor", cA)
+    res.setEdgeContract("e_rev_floor", cR)
+    if includeDuel:
+      res.setNodeContract("seat_duel_a", cA)
+      res.setNodeContract("seat_duel_b", cR)
+      res.setEdgeContract("e_duel_a_floor", cA)
+      res.setEdgeContract("e_duel_b_floor", cR)
   else:
     discard
   result = res

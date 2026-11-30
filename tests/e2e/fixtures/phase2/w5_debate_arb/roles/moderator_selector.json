@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.1",
+  "id": "moderator_selector",
+  "name": "Debate Speaker Selector",
+  "interlocutorId": "moderator",
+  "color": "red",
+  "systemPrompt": "You arbitrate the debate floor. Reply with exactly one closed-sum token: continuer:<seat> or cloturer.",
+  "model": "mock-model",
+  "allowedTools": [],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {
+          "type": "string",
+          "enum": [
+            "continuer:architect",
+            "continuer:reviewer",
+            "continuer:pass",
+            "cloturer",
+            "continuer:duel_a",
+            "continuer:duel_b"
+          ]
+        },
+        "finishReason": {
+          "type": "string",
+          "enum": ["content_filter", "length", "stop", "tool_calls"]
+        },
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      "semanticRole": "speaker_selection",
+      "closedSum": ["continuer(participant)", "cloturer"],
+      "costModel": "one_moderator_call_per_turn",
+      "w5_3": true
+    }
+  },
+  "meta": {
+    "role": "speaker_arbitration"
+  }
+}
