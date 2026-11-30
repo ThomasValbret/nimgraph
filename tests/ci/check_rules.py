@@ -20,7 +20,6 @@ LEGACY_OVERSIZED = {
     "src/tools/web_tools.nim", "src/tools/doc_tools.nim", "src/tools/sql_tools.nim",
     "src/tools/dev_tools.nim", "src/llm/openai_compat.nim", "src/llm/gemini.nim",
     "src/llm/replay.nim",
-    "tests/test_tier5_hardening.nim",
 }
 # BR-2 : seuls state et la famille runtime (C11.1, décomposition de runtime.nim) importent delta.
 BR2_DELTA_IMPORTERS = {
@@ -39,7 +38,7 @@ PLANNED_OR_EXT = {
     "src/core/payload.nim", "core/payload.nim", "core/accounting.nim",
     "core/condition.nim", "core/builder.nim", "core/execution.nim",
     # SI-20 historical snapshot paths for legacy suites split under C11.3/C11.4:
-    "tests/test_roles.nim", "tests/test_llm.nim",
+    "tests/test_roles.nim", "tests/test_llm.nim", "tests/test_tier5_hardening.nim",
 }
 
 
