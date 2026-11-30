@@ -29,6 +29,7 @@ suite "Tools Dev & Provider (T10, R2, R12, R21, R29)":
       staticRead("../src/tools/types.nim"),
       staticRead("../src/tools/provider.nim"),
       staticRead("../src/tools/dev_tools.nim"),
+      staticRead("../src/tools/dev_support.nim"),
       staticRead("../src/tools/web_tools.nim"),
       staticRead("../src/tools/web_ssrf.nim"),
       staticRead("../src/tools/web_html.nim"),
