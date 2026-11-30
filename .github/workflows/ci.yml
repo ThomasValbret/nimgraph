@@ -245,6 +245,34 @@ jobs:
           ./bin/orch replay "$tmp_dir/t1.json" --no-color >"$tmp_dir/rep1.txt"
           cmp -s "$tmp_dir/out1.txt" "$tmp_dir/rep1.txt"
 
+  interop-consumer:
+    name: interop-consumer
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download orch binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: orch-binaries
+          path: bin/
+
+      - name: Naive consumer fixtures + mock-run artifacts (C2, C4, C6, SI-12, SI-19, SI-22)
+        run: |
+          set -euo pipefail
+          chmod +x bin/orch bin/nimgraph
+          python3 tests/ci/consumer_conformance.py
+          art="$(mktemp -d)"
+          mkdir -p "$art/store"
+          ./bin/orch run examples/spec/01_sequential.json --roles roles --mode mock --no-color \
+            --store-dir "$art/store" \
+            --checkpoint "$art/checkpoint.json" \
+            --events-out "$art/events.ndjson" \
+            --trace "$art/trace.json" >/dev/null
+          python3 tests/ci/consumer_conformance.py --artifacts "$art"
+
   offline-ci:
     name: offline-ci
     needs:
@@ -258,7 +286,8 @@ jobs:
       - e2e-tier3
       - e2e-tier4
       - replay
+      - interop-consumer
     runs-on: ubuntu-latest
     steps:
       - name: Confirm split CI coverage (C3.3)
-        run: echo "All parallel CI jobs passed (rules, build, core, nimagent, nimble test, e2e tiers 1-4, replay)."
+        run: echo "All parallel CI jobs passed (rules, build, core, nimagent, nimble test, e2e tiers 1-4, replay, interop-consumer)."

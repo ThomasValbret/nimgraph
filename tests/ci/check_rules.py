@@ -294,7 +294,7 @@ def check_docs_and_secrets(root: Path, errs: list[str]) -> None:
     ag = root / "AGENTS.md"
     if ag.exists() and FORBIDDEN_ORIGIN in ag.read_text(encoding="utf-8").split("<!-- Phase 2 normative addition", 1)[0]:
         errs.append(f"C3.1: forbidden {FORBIDDEN_ORIGIN} in AGENTS.md part 1")
-    for doc_rel in ("AGENTS.md", "README.md", "docs/SPEC.md", "docs/SPEC2.md", "docs/SPEC-ISSUES.md", "docs/AC_COVERAGE.md"):
+    for doc_rel in ("AGENTS.md", "README.md", "docs/SPEC.md", "docs/SPEC2.md", "docs/SPEC-ISSUES.md", "docs/AC_COVERAGE.md", "docs/INTEROP.md"):
         dp = root / doc_rel
         if not dp.exists():
             errs.append(f"AC3.2: missing {doc_rel}"); continue

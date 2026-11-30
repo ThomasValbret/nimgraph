@@ -1,0 +1,5 @@
+{"eventType": "run_start", "runId": "interop-run", "schemaVersion": "1.1", "seq": 1, "step": 0, "timestampMs": 1}
+{"eventType": "activation_start", "nodeId": "step-a", "runId": "interop-run", "schemaVersion": "1.1", "seq": 2, "step": 1, "timestampMs": 2}
+{"eventType": "llm_call", "nodeId": "step-a", "payload": {"model": "mock-model"}, "runId": "interop-run", "schemaVersion": "1.1", "seq": 3, "status": "ok", "step": 1, "timestampMs": 3}
+{"eventType": "activation_end", "nodeId": "step-a", "runId": "interop-run", "schemaVersion": "1.1", "seq": 4, "status": "completed", "step": 1, "timestampMs": 4}
+{"eventType": "run_end", "runId": "interop-run", "schemaVersion": "1.1", "seq": 5, "status": "completed", "step": 2, "timestampMs": 5}

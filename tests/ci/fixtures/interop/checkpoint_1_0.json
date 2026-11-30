@@ -1,0 +1,23 @@
+{
+  "channelStates": null,
+  "completedNodes": [
+    "start",
+    "step_a"
+  ],
+  "graphId": "interop_seq",
+  "readyNodes": [
+    "step_b"
+  ],
+  "runId": "interop_run_v10",
+  "schemaVersion": "1.0",
+  "state": {
+    "schemaVersion": "1.0",
+    "slots": {
+      "prompt": "hello",
+      "slot_a": "done"
+    },
+    "version": 1
+  },
+  "status": "running",
+  "step": 1
+}

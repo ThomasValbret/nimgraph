@@ -1,0 +1,13 @@
+{
+  "acquiredAtMs": 1000,
+  "activationId": {
+    "attempt": 0,
+    "branch": "main",
+    "nodeId": "step-a",
+    "runId": "interop-run"
+  },
+  "epoch": 1,
+  "expiresAtMs": 31000,
+  "released": true,
+  "schemaVersion": "1.1"
+}

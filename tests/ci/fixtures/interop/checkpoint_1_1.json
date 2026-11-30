@@ -1,0 +1,36 @@
+{
+  "activations": [],
+  "channelStates": null,
+  "completedAttempts": [
+    {
+      "attempt": 0,
+      "branch": "main",
+      "nodeId": "step_a",
+      "runId": "interop_run_v11b"
+    }
+  ],
+  "completedNodes": [
+    "start",
+    "step_a",
+    "finish"
+  ],
+  "graphHash": "",
+  "graphId": "interop_seq",
+  "inTransitEnvelopes": [],
+  "meta": null,
+  "nextSeq": 8,
+  "readyNodes": [],
+  "runId": "interop_run_v11b",
+  "schemaVersion": "1.1",
+  "state": {
+    "schemaVersion": "1.1",
+    "slots": {
+      "prompt": "x",
+      "slot_a": "y"
+    },
+    "version": 2
+  },
+  "status": "completed",
+  "step": 2,
+  "unknownEffects": []
+}
