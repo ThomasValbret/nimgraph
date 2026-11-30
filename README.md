@@ -1,8 +1,10 @@
 # `nimgraph`
 
-Cadre modulaire d'exécution de graphes multi-nœuds agentiques en Nim (>= 2.4.0, sans dépendance Nimble externe) doté d'une interface CLI non interactive (`orch` / `nimgraph`) à rendu ANSI coloré multi-interlocuteurs juxtaposé.
+**Version `0.2.0`** — pin consommé via l'étiquette annotée [`v0.2.0`](https://github.com/ThomasValbret/nimgraph/releases/tag/v0.2.0) (voir [CHANGELOG.md](CHANGELOG.md)).
 
-La spécification normative complète fait autorité dans [docs/SPEC.md](docs/SPEC.md) et les règles d'ingénierie dans [AGENTS.md](AGENTS.md).
+Cadre modulaire d'exécution de graphes multi-nœuds agentiques en Nim (>= 2.4.0, sans dépendance Nimble externe) doté d'une interface CLI non interactive (`orch` / `nimgraph`) à rendu ANSI coloré multi-interlocuteurs juxtaposé. Le code produit est exclusivement Nim ; Python n'intervient que dans les suites de tests / CI.
+
+La spécification normative fait autorité dans [docs/SPEC.md](docs/SPEC.md) (v1) et [docs/SPEC2.md](docs/SPEC2.md) (Phase 2, `C1`–`C12`) ; règles d'ingénierie dans [AGENTS.md](AGENTS.md) ; contrat d'interopérabilité hors-processus dans [docs/INTEROP.md](docs/INTEROP.md).
 
 ---
 
@@ -26,7 +28,7 @@ Principes structurants (`D1`–`D7`, `I1`–`I10`, `R1`–`R2`) :
 - **Zéro héritage de classes (`D7`, `I1`)** : aucune classe `of RootObj` / `of Exception` ; interfaces par enregistrements de closures et objets variants.
 - **Séparation des trois plans (`D1`, `I10`, `SPEC 5.4`)** : Contrôle (`mkControl` / `mkError`), Données (`Slot`s + `Delta` + `mkData`) et Info (`mkInfo` strictement observateur).
 - **Mutation d'état par `Delta` (`D2`, `R35`)** : le `State` n'est muté que dans `src/core/delta.nim` à la barrière de super-étape triée par `(NodeId, seqInNode)`.
-- **Persistance stricte (`I2`, `R9`, `R12`)** : `schemaVersion == "1.0"` obligatoire sur tout artefact JSON (`GraphDef`, `RoleSpec`, `TraceFile`, `Checkpoint`) avec sérialisation canonique triée.
+- **Persistance stricte (`I2`, `R9`, `R12`, `C-VER-1`, `SI-10`)** : tout artefact JSON porte `schemaVersion` ∈ `{"1.0","1.1"}` (`CurrentSchemaVersion = "1.1"`) ; version inconnue = rejet explicite ; sérialisation canonique triée.
 - **Échec fermé (`D6`, `I9`, `R21`, `R29`)** : aucune exception Nim ne franchit `ToolProvider.run`, `NodeRunner.run` ou le runtime ; toute erreur emprunte une arête `mkError` déclarée ou échoue immédiatement.
 
 ---
@@ -61,7 +63,7 @@ La surface de contrôle (`src/cli/control.nim`) repose sur une déclaration uniq
 | `replay` | `<trace.json> [--layout juxtaposed\|stream] [--width <N>] [--no-color]` | Rejoue hors-ligne le rendu d'une trace persistée (`R28`) |
 | `validate` | `<graph.json> [--roles <dir>]` | Vérifie `schemaVersion`, `V1`–`V8`, cycles bornés et rôles |
 | `inspect` | `<artifact.json>` | Résume un `GraphDef`, `TraceFile` ou `Checkpoint` |
-| `nodes` | *(aucun)* | Liste les 7 `NodeCategory` fermées et les 17 outils canoniques |
+| `nodes` | *(aucun)* | Liste les `NodeCategory` fermées (dont `human` en `"1.1"`, `C9`/`SI-10`) et les 17 outils canoniques |
 | `motifs` | *(aucun)* | Liste les 8 motifs composables |
 | `demo` | `[--motif panel\|debate\|devteam] [--mode mock\|gemini] [--layout juxtaposed\|stream] [--width <N>] [--no-color] [--prompt <text>]` | Exécute une démonstration multi-interlocuteurs intégrée |
 | `help` | `[subcommand]` | Affiche l'aide générée depuis `ControlSpec` |
@@ -133,4 +135,16 @@ Trois graphes d'exemples exécutables hors-ligne sont fournis dans `examples/` :
 - Les tests unitaires, d'intégration et E2E s'exécutent 100 % hors-ligne via `--mode mock` ou `--mode replay`.
 - `--mode gemini` lit la clé API uniquement depuis `--keys <path>`, `NIMGRAPH_KEYS`, `.keys` dans le workspace courant ou `GEMINI_API_KEY`, et échoue en mode fermé (`exit 1`) si aucune clé n'est disponible.
 - `BudgetTracker` impose un plafond strict `< 10.0 EUR` (`--max-budget-eur`) sur tout appel LLM.
-- `.keys`, `*.keys` et `.env*` sont ignorés par Git (`.gitignore`) et caviardés (`[REDACTED]`) automatiquement sur `stdout`, `stderr`, sorties d'outils, traces et checkpoints. Voir [docs/SPEC-ISSUES.md](docs/SPEC-ISSUES.md) pour le journal de réconciliation de la spécification.
+- `.keys`, `*.keys` et `.env*` sont ignorés par Git (`.gitignore`) et caviardés (`[REDACTED]`) automatiquement sur `stdout`, `stderr`, sorties d'outils, traces et checkpoints. Voir [docs/SPEC-ISSUES.md](docs/SPEC-ISSUES.md) pour le journal de réconciliation de la spécification (`SI-1`–`SI-22`).
+
+---
+
+## Versionnement et pin consommateur
+
+| Artefact | Valeur |
+| --- | --- |
+| Paquet (`nimgraph.nimble`) | `0.2.0` |
+| Étiquette Git (pin nimFactory) | `v0.2.0` |
+| `schemaVersion` courante | `"1.1"` (`C-VER-1`, `SI-10`) |
+| Journal | [CHANGELOG.md](CHANGELOG.md) |
+| Interop hors-processus | [docs/INTEROP.md](docs/INTEROP.md) (`SI-22`) |
