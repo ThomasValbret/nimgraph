@@ -16,9 +16,7 @@ FORBIDDEN_EFFECTS = {
 }
 
 MAX_NEW_BYTES = 20480
-LEGACY_OVERSIZED = {
-    "src/llm/replay.nim",
-}
+LEGACY_OVERSIZED = set()
 # BR-2 : seuls state et la famille runtime (C11.1, décomposition de runtime.nim) importent delta.
 BR2_DELTA_IMPORTERS = {
     "src/core/state.nim", "src/core/runtime.nim", "src/core/runtime_types.nim", "src/core/replay.nim",
