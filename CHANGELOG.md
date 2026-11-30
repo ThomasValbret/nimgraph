@@ -2,7 +2,28 @@
 
 Le versionnage du paquet (`nimgraph.nimble`) suit le semver du produit. Le versionnage des artefacts persistés (`schemaVersion`) suit `C-VER-1` / `SI-10` : `"1.0"` (v1) et `"1.1"` (Phase 2) ; toute autre version est rejetée (`I2`, `R9`).
 
-Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** sur le SHA CI-vert de la livraison 0.2.0 (après correctif `SI-24` / T1-P2-C11-02). Les poussées purement documentaires ne relancent plus la suite complète (`SI-23`).
+Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** sur le SHA CI-vert `1f64a89` (après correctif `SI-24` / T1-P2-C11-02). **`v0.2.1`** : bump de paquet préparé ; **tag annoté non créé** tant que le propriétaire n'a pas ratifié explicitement. Les poussées purement documentaires / bump `nimgraph.nimble` ne relancent plus la suite complète (`SI-23`).
+
+## [0.2.1] — 2026-11-30 — en attente de ratification (pas de tag)
+
+Surface post-`v0.2.0` : découpages C11.3 restants + variante débat à arbitrage (`W5.3` / `SI-33`). Aucun identifiant exporté ni format sérialisé modifié hors la nouvelle fabrique de motif et le rôle `moderator_selector`.
+
+### Découpages internes (`SI-25`–`SI-32`, C11.3)
+
+- Soldes `LEGACY_OVERSIZED` : `web`, `doc`, `motifs`, `sql`, `dev`, `openai_compat`, `gemini`, `replay` (`363d010`…`7fea1b5`).
+- `LEGACY_OVERSIZED = set()` ; zéro `src/**/*.nim` > 20 480 o. Façades inchangées pour les consommateurs.
+
+### Motif débat à arbitrage (`W5.3`, `SI-33`, `C1`)
+
+- Fabrique `buildDebateArbitrationMotif*` (`src/motifs/motifs_debate_arb.nim`) ; rôle `roles/moderator_selector.json` (`"1.1"` + `outputContract` somme fermée `continuer:<siège>|cloturer`).
+- Tribune `floor.log` = `csQueue` nommé (capacité 64) + accumulation `floor_log` via `ncMerge` concat ; passe typée ; duel optionnel (`includeDuel`).
+- Commits `3b5fcda`, `4f8f532` (catalogue rôles) ; CI 12/12 verte sur `4f8f532`.
+- SPEC 10 documente la variante ; `MotifKind` reste à huit valeurs (`C-VER-1`).
+
+### Hygiène et reprise
+
+- Ratifications SPEC2/AGENTS (`f69c72b`) ; axes W1–W5 dans `SI-20`.
+- Tag `v0.2.1` : **reporté** jusqu'à ratification propriétaire + SHA CI-vert dédié (même discipline que le pin `v0.2.0`/`1f64a89`).
 
 ## [0.2.0] — 2026-11-30 — tag `v0.2.0`
 
@@ -50,17 +71,6 @@ Surface Phase 2 complète (`docs/SPEC2.md` `C1`–`C12`, `AC1`–`AC12`) + repri
 - Spécifications : `docs/SPEC.md`, `docs/SPEC2.md`, `docs/SPEC-ISSUES.md` (`SI-1`–`SI-33`).
 - Couverture AC : `docs/AC_COVERAGE.md`.
 - Interop : `docs/INTEROP.md`.
-
-### Post-`v0.2.0` sur `main` (jusqu'à `4f8f532`, 2026-11-30)
-
-Travaux après le pin annoté `v0.2.0` (`1f64a89`) ; pas de nouveau tag produit.
-
-| Axe | Commits / clauses | Contenu |
-| --- | --- | --- |
-| C11.3 soldes | `SI-25`..`SI-32` (`363d010`…`7fea1b5`) | Découpage `web`/`doc`/`motifs`/`sql`/`dev`/`openai`/`gemini`/`replay` ; `LEGACY_OVERSIZED = set()` |
-| Hygiène | `f69c72b`, `SI-20` | Ratifications SPEC2/AGENTS, axes W1–W5 |
-| W5.3 | `3b5fcda`, `4f8f532`, `SI-33`, `C1` | Motif débat à arbitrage de locuteur (`buildDebateArbitrationMotif`), `floor.log`=`csQueue` nommé, `moderator_selector` 1.1 + `outputContract`, tests unit + e2e ; CI 12/12 verte |
-| Clôture | `SI-20` (cette entrée) | Qualification offline locale verte ; reste = qualif croisée nimFactory hors repo |
 
 ## [0.1.0] — Phase 1 (M0–M6)
 

@@ -188,6 +188,17 @@ Chaque motif est construit exclusivement par assemblage des constructions des se
 7. **`concurrentPanel`** : panel de plusieurs interlocuteurs (`InterlocutorId`) s'exécutant concurremment via `fanOutFanIn` et émettant des `InfoEvent` distincts pour l'affichage juxtaposé.
 8. **`debate`** : tours structurés de débat multi-interlocuteurs (`fanOutFanIn` + modérateur/juge + boucle bornée `critiqueLoop`).
 
+### Variante `debate` à arbitrage de locuteur (`W5.3`, `SI-33`, SPEC2 `C-VER-1`)
+
+Composition additionnelle du motif `debate` (huitième motif inchangé ; `MotifKind` reste à huit valeurs, `R33`/`C-VER-1`) : fabrique `buildDebateArbitrationMotif*` dans `src/motifs/motifs_debate_arb.nim` (exportée par la façade `motifs`, hors `buildMotif`/`listMotifs`). Aucune nouvelle sémantique de canal ni aucun nouveau cas d'énumération.
+
+- **Modérateur-sélecteur** (`ncLlm`, rôle `moderator_selector`, schéma `"1.1"`) : `outputContract` / `payloadContract` ferment `content` sur la somme encodée en énumération C1 `continuer:<siège> | cloturer` (sièges déclarés : `architect`, `reviewer`, `pass` ; optionnellement `duel_a`, `duel_b`). Coût documenté : `one_moderator_call_per_turn` (`GraphDef.meta`, `RoleSpec.outputContract.meta`).
+- **Aiguillage** : `ncRouter` lit le slot `selection` et n'emprunte que des arêtes déclarées vers les sièges, la passe typée ou la clôture ; aucun participant hors sièges déclarés.
+- **Tribune `floor.log`** (`SI-33`) : `ChannelDef` nommé `floor.log` en `csQueue` (capacité 64) — `csAppendLog` n'est pas dans la somme fermée `ChannelSemantics` (`I6`/`R33`) ; accumulation déterministe dans le slot `floor_log` via `ncMerge` (`mergeMode=concat`, `sourceSlots=[floor_log,last_act]`), un puits par siège pour réarmement `all_required`.
+- **Passe typée** : slot `pass_token` (valeur `"pass"`), nœud `typed_pass` sans appel LLM, retour au modérateur via la tribune.
+- **Duel optionnel** (`includeDuel=true`) : sièges et routes `duel_a` / `duel_b` ajoutés ; sans duel, une sélection `continuer:duel_*` échoue en mode fermé au routage (comportement voulu, `SI-33`).
+- **Bornes** : `maxTurns` (porte `turn_gate`) et `maxSteps` ; pas d'interruption mid-génération.
+
 ---
 
 ## 11. Contrôle déclaratif, `ControlPolicy` et CLI (`P1`–`P6`)
