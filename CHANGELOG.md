@@ -47,9 +47,20 @@ Surface Phase 2 complète (`docs/SPEC2.md` `C1`–`C12`, `AC1`–`AC12`) + repri
 
 ### Documentation produit
 
-- Spécifications : `docs/SPEC.md`, `docs/SPEC2.md`, `docs/SPEC-ISSUES.md` (`SI-1`–`SI-22`).
+- Spécifications : `docs/SPEC.md`, `docs/SPEC2.md`, `docs/SPEC-ISSUES.md` (`SI-1`–`SI-33`).
 - Couverture AC : `docs/AC_COVERAGE.md`.
 - Interop : `docs/INTEROP.md`.
+
+### Post-`v0.2.0` sur `main` (jusqu'à `4f8f532`, 2026-11-30)
+
+Travaux après le pin annoté `v0.2.0` (`1f64a89`) ; pas de nouveau tag produit.
+
+| Axe | Commits / clauses | Contenu |
+| --- | --- | --- |
+| C11.3 soldes | `SI-25`..`SI-32` (`363d010`…`7fea1b5`) | Découpage `web`/`doc`/`motifs`/`sql`/`dev`/`openai`/`gemini`/`replay` ; `LEGACY_OVERSIZED = set()` |
+| Hygiène | `f69c72b`, `SI-20` | Ratifications SPEC2/AGENTS, axes W1–W5 |
+| W5.3 | `3b5fcda`, `4f8f532`, `SI-33`, `C1` | Motif débat à arbitrage de locuteur (`buildDebateArbitrationMotif`), `floor.log`=`csQueue` nommé, `moderator_selector` 1.1 + `outputContract`, tests unit + e2e ; CI 12/12 verte |
+| Clôture | `SI-20` (cette entrée) | Qualification offline locale verte ; reste = qualif croisée nimFactory hors repo |
 
 ## [0.1.0] — Phase 1 (M0–M6)
 
