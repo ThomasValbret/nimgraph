@@ -172,6 +172,47 @@ when defined(nimgraphNimagent):
     else:
       result = nil
 
+  proc checkNodeConfirmation(m: NodeAdapterMeta, subject: string, args: JsonNode,
+                             kindLabel: string, confirm: ConfirmationHook): Option[NimagentDenial] =
+    let needsConfirm = m.requireConfirmation or m.hostConfirm.len > 0
+    if not needsConfirm:
+      result = none(NimagentDenial)
+      return
+    if m.hostConfirm in ["allow", "approve"]:
+      result = none(NimagentDenial)
+      return
+    if m.hostConfirm == "deny":
+      result = some(NimagentDenial(
+        kind: ndkConfirmationDenied,
+        sourceCode: "user_denied",
+        subject: subject,
+        reason: "Denied by node hostConfirm policy"
+      ))
+      return
+    let cReq = ConfirmationRequest(
+      toolName: subject,
+      arguments: (if args.isNil: newJObject() else: args),
+      reason: kindLabel & " '" & subject & "' requires host confirmation"
+    )
+    let dec = safeConfirm(confirm, cReq)
+    if dec.isNone:
+      result = some(NimagentDenial(
+        kind: ndkConfirmationUnavailable,
+        sourceCode: "confirmation_required",
+        subject: subject,
+        reason: "Confirmation required, no host"
+      ))
+      return
+    if not dec.get():
+      result = some(NimagentDenial(
+        kind: ndkConfirmationDenied,
+        sourceCode: "user_denied",
+        subject: subject,
+        reason: "Denied by injected host confirmation"
+      ))
+      return
+    result = none(NimagentDenial)
+
   proc buildNimagentLlmClient*(g: GraphDef, accPort: LlmAccountingPort,
                                tracker: BudgetTracker, hostConfirm: string,
                                defaultModel: string = "mock-model",
@@ -207,6 +248,9 @@ when defined(nimgraphNimagent):
               reason: "Mandate refused by nimagent agent policy"
             ))
           )
+        let confDenial = checkNodeConfirmation(m, nid, %*{"prompt": req.prompt}, "LLM node", req.confirm)
+        if confDenial.isSome:
+          return NimagentRunOutcome(status: nrsFailed, denial: confDenial)
         let effModel = if req.model.len > 0: req.model else: effDefault
         let outText = if req.prompt.len > 0: req.prompt else: "ok"
         var inChars = req.systemPrompt.len
@@ -263,44 +307,9 @@ when defined(nimgraphNimagent):
               reason: "Mandate refused tool '" & name & "'"
             ))
           )
-        let needsConfirm = m.requireConfirmation or m.hostConfirm.len > 0
-        if needsConfirm:
-          if m.hostConfirm in ["allow", "approve"]:
-            discard
-          elif m.hostConfirm == "deny":
-            return NimagentToolOutcome(
-              denial: some(NimagentDenial(
-                kind: ndkConfirmationDenied,
-                sourceCode: "user_denied",
-                subject: name,
-                reason: "Denied by node hostConfirm policy"
-              ))
-            )
-          else:
-            let cReq = ConfirmationRequest(
-              toolName: name,
-              arguments: args,
-              reason: "Tool '" & name & "' requires host confirmation"
-            )
-            let dec = safeConfirm(confirm, cReq)
-            if dec.isNone:
-              return NimagentToolOutcome(
-                denial: some(NimagentDenial(
-                  kind: ndkConfirmationUnavailable,
-                  sourceCode: "confirmation_required",
-                  subject: name,
-                  reason: "Confirmation required, no host"
-                ))
-              )
-            if not dec.get():
-              return NimagentToolOutcome(
-                denial: some(NimagentDenial(
-                  kind: ndkConfirmationDenied,
-                  sourceCode: "user_denied",
-                  subject: name,
-                  reason: "Denied by injected host confirmation"
-                ))
-              )
+        let confDenial = checkNodeConfirmation(m, name, args, "Tool", confirm)
+        if confDenial.isSome:
+          return NimagentToolOutcome(denial: confDenial)
         if capturedBase.run.isNil:
           return NimagentToolOutcome(ok: false, error: "Base ToolProvider.run is nil")
         let tr = capturedBase.run(name, args)
