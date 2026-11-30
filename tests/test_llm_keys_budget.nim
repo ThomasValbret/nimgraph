@@ -12,6 +12,7 @@ suite "LLM Static Audit, Keys & Budget (T1, R2, R36, R37)":
       staticRead("../src/llm/mock.nim"),
       staticRead("../src/llm/replay.nim"),
       staticRead("../src/llm/gemini.nim"),
+      staticRead("../src/llm/gemini_codec.nim"),
       staticRead("../src/llm/openai_compat.nim"),
       staticRead("../src/llm/openai_codec.nim"),
       staticRead("../src/llm/openai_sse.nim"),
