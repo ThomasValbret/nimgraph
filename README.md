@@ -135,7 +135,7 @@ Trois graphes d'exemples exécutables hors-ligne sont fournis dans `examples/` :
 - Les tests unitaires, d'intégration et E2E s'exécutent 100 % hors-ligne via `--mode mock` ou `--mode replay`.
 - `--mode gemini` lit la clé API uniquement depuis `--keys <path>`, `NIMGRAPH_KEYS`, `.keys` dans le workspace courant ou `GEMINI_API_KEY`, et échoue en mode fermé (`exit 1`) si aucune clé n'est disponible.
 - `BudgetTracker` impose un plafond strict `< 10.0 EUR` (`--max-budget-eur`) sur tout appel LLM.
-- `.keys`, `*.keys` et `.env*` sont ignorés par Git (`.gitignore`) et caviardés (`[REDACTED]`) automatiquement sur `stdout`, `stderr`, sorties d'outils, traces et checkpoints. Voir [docs/SPEC-ISSUES.md](docs/SPEC-ISSUES.md) pour le journal de réconciliation de la spécification (`SI-1`–`SI-22`).
+- `.keys`, `*.keys` et `.env*` sont ignorés par Git (`.gitignore`) et caviardés (`[REDACTED]`) automatiquement sur `stdout`, `stderr`, sorties d'outils, traces et checkpoints. Voir [docs/SPEC-ISSUES.md](docs/SPEC-ISSUES.md) pour le journal de réconciliation de la spécification (`SI-1`–`SI-23`).
 
 ---
 

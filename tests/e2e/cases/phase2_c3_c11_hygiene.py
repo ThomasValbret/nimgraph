@@ -19,7 +19,8 @@ def _cfg() -> dict:
 
 def _copy_repo(dst: Path, with_ex: bool = False) -> Path:
     dst.mkdir(parents=True, exist_ok=True)
-    for nm in ("AGENTS.md", "README.md", "LICENSE", "nimgraph.nimble", "config.nims"):
+    # CHANGELOG.md is linked from README.md; omitting it fails doc_check in test_cli_control (T1/D7/I1, T1-P2-C11-02).
+    for nm in ("AGENTS.md", "README.md", "CHANGELOG.md", "LICENSE", "nimgraph.nimble", "config.nims"):
         if (REPO_ROOT / nm).is_file():
             shutil.copy2(REPO_ROOT / nm, dst / nm)
     ign = shutil.ignore_patterns("*.keys", ".keys", ".env*", "nimcache", "__pycache__", "test_*", "!test_*.nim", "live_gemini_smoke", "e2e")

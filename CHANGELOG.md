@@ -2,7 +2,7 @@
 
 Le versionnage du paquet (`nimgraph.nimble`) suit le semver du produit. Le versionnage des artefacts persistés (`schemaVersion`) suit `C-VER-1` / `SI-10` : `"1.0"` (v1) et `"1.1"` (Phase 2) ; toute autre version est rejetée (`I2`, `R9`).
 
-Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** → SHA `bb68ff4` (arbre `0.2.0` ; qualification CI offline héritée du dernier tip code vert `cd4e1e1` / W2 — les livraisons documentaires ne relancent plus la suite complète, `SI-23`).
+Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** sur le SHA CI-vert de la livraison 0.2.0 (après correctif `SI-24` / T1-P2-C11-02). Les poussées purement documentaires ne relancent plus la suite complète (`SI-23`).
 
 ## [0.2.0] — 2026-11-30 — tag `v0.2.0`
 

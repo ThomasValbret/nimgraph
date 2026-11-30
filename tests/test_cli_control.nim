@@ -27,6 +27,8 @@ suite "CLI ControlSpec (T1, P1-P5, C11.4)":
     check(chkCli.output["passed"].getBool())
     let chkReadme = tp.run("doc_check", %*{"path": "README.md"})
     check(chkReadme.ok)
+    if not chkReadme.output["passed"].getBool():
+      echo "README doc_check issues: ", chkReadme.output["issues"]
     check(chkReadme.output["passed"].getBool())
 
   test "P1-P5: ControlSpec declarative help, --flag=val, bounds, and policy exit 2":
