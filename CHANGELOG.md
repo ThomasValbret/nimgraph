@@ -23,7 +23,8 @@ Surface post-`v0.2.0` : découpages C11.3 restants + variante débat à arbitrag
 ### Hygiène et reprise
 
 - Ratifications SPEC2/AGENTS (`f69c72b`) ; axes W1–W5 dans `SI-20`.
-- Tag `v0.2.1` : **reporté** jusqu'à ratification propriétaire + SHA CI-vert dédié (même discipline que le pin `v0.2.0`/`1f64a89`).
+- Qualification hors-ligne T5 verte sur `9350f85` (56 suites / 204 OK ; e2e 280/280) ; clôture `SI-20`.
+- Tag `v0.2.1` : **reporté** jusqu'à ratification propriétaire + SHA CI-vert dédié (même discipline que le pin `v0.2.0`/`1f64a89`). Écart tag/main : tip `9350f85` en `0.2.1` sans étiquette.
 
 ## [0.2.0] — 2026-11-30 — tag `v0.2.0`
 
