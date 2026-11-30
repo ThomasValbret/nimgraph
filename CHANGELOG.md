@@ -2,7 +2,7 @@
 
 Le versionnage du paquet (`nimgraph.nimble`) suit le semver du produit. Le versionnage des artefacts persistés (`schemaVersion`) suit `C-VER-1` / `SI-10` : `"1.0"` (v1) et `"1.1"` (Phase 2) ; toute autre version est rejetée (`I2`, `R9`).
 
-Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** sur le SHA CI-vert de cette livraison.
+Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** → SHA `bb68ff4` (arbre `0.2.0` ; qualification CI offline héritée du dernier tip code vert `cd4e1e1` / W2 — les livraisons documentaires ne relancent plus la suite complète, `SI-23`).
 
 ## [0.2.0] — 2026-11-30 — tag `v0.2.0`
 
@@ -39,7 +39,11 @@ Surface Phase 2 complète (`docs/SPEC2.md` `C1`–`C12`, `AC1`–`AC12`) + repri
 ### Interopérabilité W2 (`SI-22`, `cd4e1e1`)
 
 - `docs/INTEROP.md` : clés de bail Store, matrice Checkpoint `SI-12`, NDJSON `"1.1"`, `rsWaiting`/`SI-19`, Trace/Graph, politique `C-VER-1`.
-- Consommateur naïf `tests/ci/consumer_conformance.py` (stdlib, hors code produit Nim) + job CI `interop-consumer`.
+- Consommateur naïf `tests/ci/consumer_conformance.py` (stdlib Python **sous `tests/` uniquement**, hors code produit Nim) + job CI `interop-consumer`.
+
+### Politique CI (`SI-23`)
+
+- Suite offline complète réservée aux changements de code / tests / workflow ; documentation et bump `nimgraph.nimble` seuls n'enclenchent plus la CI (`paths-ignore`).
 
 ### Documentation produit
 

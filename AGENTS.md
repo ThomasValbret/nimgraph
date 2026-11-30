@@ -34,6 +34,8 @@ Sens des dépendances, bloquant (SPEC R1, R2) : `motifs -> roles/channels -> cor
 - Compilation du noyau seul (contrat I3, à vérifier avant tout commit touchant `core`) : `nim c -r --path:src/core tests/test_core_standalone.nim`
 - Exécution d'un graphe : `orch run <graph.json> --roles <dir>` (mode live/mock) ou `orch replay <trace.json>` (mode rejeu, SPEC R28)
 
+Le code produit sous `src/` est exclusivement Nim. Python n'est autorisé que sous `tests/` (suites CI / e2e / consommateur naïf). La CI offline complète (`.github/workflows/ci.yml`) ne doit être attendue ou exigée qu'après un changement de code, de tests ou de workflow d'importance majeure ; les poussées purement documentaires ou de métadonnées paquet sont ignorées par la CI (`SI-23`, `paths-ignore`).
+
 Toute commande de ce dépôt est non interactive et sans interface graphique. N'introduis jamais de TUI, de watcher de fichiers ou de serveur.
 
 ## Règles bloquantes

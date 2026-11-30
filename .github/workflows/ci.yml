@@ -1,10 +1,26 @@
 name: CI Offline Qualification
 
+# Full offline CI is reserved for substantive code / workflow / test changes (C3.3).
+# Documentation-only and package-metadata pushes MUST NOT start this suite (SI-23).
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'nimgraph.nimble'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - 'nimgraph.nimble'
   workflow_dispatch:
 
 permissions:
