@@ -21,15 +21,21 @@ proc makeTempRoot(tag: string): string =
 
 suite "Tools Web & SSRF Guard (T10, I2, R2, R12, R21)":
   test "T1/D7: static audit of zero forbidden imports and zero inheritance in web_tools":
-    const webSrc = staticRead("../src/tools/web_tools.nim")
-    for pat in ["of RootObj", "of CatchableError", "of Exception"]:
-      check(not webSrc.contains(pat))
-    for line in webSrc.splitLines():
-      let trimmed = line.strip()
-      if trimmed.startsWith("import ") or trimmed.startsWith("from "):
-        for modName in ["core", "channels", "roles", "motifs", "llm", "store", "cli", "re", "db_sqlite"]:
-          check(not trimmed.contains("/" & modName))
-          check(not trimmed.contains(" " & modName))
+    const webFiles = [
+      staticRead("../src/tools/web_tools.nim"),
+      staticRead("../src/tools/web_ssrf.nim"),
+      staticRead("../src/tools/web_html.nim"),
+      staticRead("../src/tools/web_transport.nim")
+    ]
+    for webSrc in webFiles:
+      for pat in ["of RootObj", "of CatchableError", "of Exception"]:
+        check(not webSrc.contains(pat))
+      for line in webSrc.splitLines():
+        let trimmed = line.strip()
+        if trimmed.startsWith("import ") or trimmed.startsWith("from "):
+          for modName in ["core", "channels", "roles", "motifs", "llm", "store", "cli", "re", "db_sqlite"]:
+            check(not trimmed.contains("/" & modName))
+            check(not trimmed.contains(" " & modName))
 
   test "Offline fixture web_search and web_fetch + schemaVersion validation":
     let tmp = makeTempRoot("fx")
