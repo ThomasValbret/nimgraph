@@ -27,20 +27,28 @@ proc makeOfflineDeps(ws: string): RoleRuntimeDeps =
 
 suite "Motifs (T1, T2, T6, T8, T11, SPEC 10)":
   test "T1/D7/R2: static audit of src/motifs/motifs.nim for zero inheritance and zero forbidden imports":
-    const motifSrc = staticRead("../src/motifs/motifs.nim")
-    for pat in ["of RootObj", "of CatchableError", "of Exception"]:
-      check(not motifSrc.contains(pat))
-    for line in motifSrc.splitLines():
-      let trimmed = line.strip()
-      if trimmed.startsWith("import ") or trimmed.startsWith("from "):
-        for modName in [
-          "os", "times", "random", "httpclient", "envvars",
-          "threadpool", "llm", "tools", "store", "cli"
-        ]:
-          check(not trimmed.contains("/" & modName))
-          check(not trimmed.contains(" " & modName))
-          check(not trimmed.contains("," & modName))
-          check(not trimmed.contains("[" & modName))
+    const motifFiles = [
+      staticRead("../src/motifs/motifs.nim"),
+      staticRead("../src/motifs/motifs_types.nim"),
+      staticRead("../src/motifs/motifs_linear.nim"),
+      staticRead("../src/motifs/motifs_loops.nim"),
+      staticRead("../src/motifs/motifs_multi.nim"),
+      staticRead("../src/motifs/contracts.nim")
+    ]
+    for motifSrc in motifFiles:
+      for pat in ["of RootObj", "of CatchableError", "of Exception"]:
+        check(not motifSrc.contains(pat))
+      for line in motifSrc.splitLines():
+        let trimmed = line.strip()
+        if trimmed.startsWith("import ") or trimmed.startsWith("from "):
+          for modName in [
+            "os", "times", "random", "httpclient", "envvars",
+            "threadpool", "llm", "tools", "store", "cli"
+          ]:
+            check(not trimmed.contains("/" & modName))
+            check(not trimmed.contains(" " & modName))
+            check(not trimmed.contains("," & modName))
+            check(not trimmed.contains("[" & modName))
 
   test "SPEC 10: listMotifs, parseMotifKind, buildMotif and V1-V8 validation across all 8 motifs":
     let infos = listMotifs()
