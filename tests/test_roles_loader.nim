@@ -26,21 +26,29 @@ suite "Roles Loader & Audits (T1, I2, R9, R12, R32)":
             check(not trimmed.contains("," & modName))
             check(not trimmed.contains("[" & modName))
 
-  test "I2/R9/R12/R32: loadRolesDir loads 6 canonical roles sorted and rejects bad inputs":
+  test "I2/R9/R12/R32: loadRolesDir loads canonical roles sorted and rejects bad inputs":
     let catRes = loadRolesDir("roles")
     check(catRes.ok)
-    check(catRes.catalog.roles.len == 6)
-    let expectedIds = @["architect", "developer", "moderator", "researcher", "reviewer", "sql_auditor"]
+    # W5.3 : moderator_selector (1.1 + outputContract) s'ajoute aux six rôles 1.0 historiques.
+    check(catRes.catalog.roles.len == 7)
+    let expectedIds = @[
+      "architect", "developer", "moderator", "moderator_selector",
+      "researcher", "reviewer", "sql_auditor"
+    ]
     var gotIds: seq[string] = @[]
     var colors: seq[string] = @[]
     for r in catRes.catalog.roles:
       gotIds.add(r.id)
       colors.add(r.color)
-      check(r.schemaVersion == "1.0")
+      if r.id == "moderator_selector":
+        check(r.schemaVersion == "1.1")
+        check(r.outputContract.isSome)
+      else:
+        check(r.schemaVersion == "1.0")
       check(r.model == "mock-model")
       check(r.temperature == UnsetTemperatureSentinel)
     check(gotIds == expectedIds)
-    check(colors == @["cyan", "green", "red", "magenta", "yellow", "blue"])
+    check(colors == @["cyan", "green", "red", "red", "magenta", "yellow", "blue"])
 
     let singleRes = loadRoleFile("roles/architect.json")
     check(singleRes.ok)
