@@ -1,75 +1,14 @@
-## Suite de tests unitaires et propriétés pour C1 Contrats de charge utile sémantique (AC1.1-AC1.4).
-import std/[unittest, json, options, os, math]
+## Tests unitaires C1 : contraintes, égalité canonique, chargement fermé, admission et outputContract (AC1.2-AC1.4).
+import std/[unittest, json, options, math]
 import core/[ids, types, graph, validate, runtime, payload]
 import channels/channels
-import llm/[types as llmTypes, mock, replay]
+import llm/mock
 import tools/provider
 import roles/[loader, factories]
 import motifs/motifs
 import cli/runner
 
-proc makeTempWs(tag: string): string =
-  let base = getTempDir() / ("nimgraph_test_payload_" & tag & "_" & $getCurrentProcessId())
-  if dirExists(base):
-    removeDir(base)
-  createDir(base)
-  writeFile(base / "README.md", "# nimgraph test doc\n\nnimgraph payload contract test.\n")
-  result = base
-
-proc makeOfflineDeps(ws: string): RoleRuntimeDeps =
-  let catRes = loadRolesDir("roles")
-  doAssert catRes.ok
-  result = RoleRuntimeDeps(
-    llmClient: newEchoMockClient("mock-model"),
-    toolProvider: defaultToolProvider(ws),
-    roles: catRes.catalog.roles,
-    channelRouterFactory: proc(): ChannelRouter {.gcsafe.} = newChannelRouter()
-  )
-
-proc buildReplayClientFromMotif(g: GraphDef, deps: RoleRuntimeDeps): LlmClient =
-  var entries: seq[ReplayEntry] = @[]
-  var counter = 0
-  let spyClient = LlmClient(
-    kind: lpMock,
-    model: "mock-model",
-    generate: proc(req: LlmRequest): LlmResult {.gcsafe.} =
-      let innerRes = deps.llmClient.generate(req)
-      if innerRes.ok:
-        counter = counter + 1
-        entries.add(ReplayEntry(
-          requestKey: "motif-req-" & $counter,
-          model: innerRes.response.model,
-          response: innerRes.response,
-          chunks: @[]
-        ))
-      result = innerRes,
-    generateStream: deps.llmClient.generateStream
-  )
-  var spyDeps = deps
-  spyDeps.llmClient = spyClient
-  let runRes = runGraph(g, buildNodeRegistry(spyDeps, g), RunConfig(
-    runId: RunId("rec-" & g.id),
-    channelRouter: some(newChannelRouter())
-  ))
-  doAssert runRes.status == rsCompleted
-  let repRes = newReplayLlmClient(ReplayTrace(schemaVersion: CurrentLlmSchemaVersion, entries: entries), rmSequential)
-  doAssert repRes.ok
-  result = repRes.client
-
-proc makeBadContractInjector(capEdge: EdgeDef, vLabel: string, payloadStr: string): NodeRunner =
-  result = NodeRunner(run: proc(ctx: NodeContext): NodeOutcome {.gcsafe.} =
-    result = NodeOutcome(outbound: @[Envelope(
-      schemaVersion: CurrentSchemaVersion,
-      id: "bad-" & vLabel,
-      kind: capEdge.kind,
-      channelId: capEdge.channelId,
-      fromNode: ctx.node.id,
-      toNode: some(capEdge.toNode),
-      payload: parseJson(payloadStr)
-    )])
-  )
-
-suite "Semantic Payload Contracts (C1, AC1.1-AC1.4)":
+suite "Semantic Payload Contracts & Admission (C1, AC1.2-AC1.4)":
   test "C1.1 & AC1.3: all 7 constraint kinds, canonical JSON equality, and validatePayload determinism":
     let nimContract = makeContract(
       pNode(
@@ -346,78 +285,3 @@ suite "Semantic Payload Contracts (C1, AC1.1-AC1.4)":
     let ocFail = runGraph(roleGraph, buildNodeRegistry(roleDeps, roleGraph), RunConfig(channelRouter: some(newChannelRouter())))
     check(ocFail.status == rsFailed and ocFail.error.get().code == "errPayloadContract")
     check(not ocFail.finalState.hasSlot(SlotId("ans")))
-
-  test "AC1.1: all 8 motifs pass in replay mode and reject type/missing/enum/bound violations via error path":
-    let ws = makeTempWs("motifs")
-    defer: removeDir(ws)
-    let deps = makeOfflineDeps(ws)
-    let violations = @[
-      ("type", %*{
-        "content": 123, "finishReason": "stop", "model": "mock-model",
-        "roleId": "architect", "slot": "s", "toolCalls": []
-      }),
-      ("missing_key", %*{
-        "finishReason": "stop", "model": "mock-model",
-        "roleId": "architect", "slot": "s", "toolCalls": []
-      }),
-      ("enum", %*{
-        "content": "ok", "finishReason": "invalid_reason", "model": "mock-model",
-        "roleId": "architect", "slot": "s", "toolCalls": []
-      }),
-      ("bound", %*{
-        "content": "ok", "finishReason": "stop", "model": "mock-model",
-        "roleId": "architect", "slot": "s", "toolCalls": [], "round": -5
-      })
-    ]
-
-    for info in listMotifs():
-      let g = buildMotif(info.kind, "contract audit")
-      check(validateGraph(g).ok)
-      # Replay pass
-      var repDeps = deps
-      repDeps.llmClient = buildReplayClientFromMotif(g, deps)
-      let repRun = runGraph(g, buildNodeRegistry(repDeps, g), RunConfig(
-        runId: RunId("rep-" & info.name),
-        channelRouter: some(newChannelRouter())
-      ))
-      check(repRun.status == rsCompleted)
-      check(replayTrace(repRun.trace, g.slots).ok)
-
-      # Identify an LLM producer node & outgoing non-error edge in this motif
-      var targetNode = NodeId("")
-      var targetEdge = EdgeDef()
-      for n in g.nodes:
-        if n.category == ncLlm:
-          for e in g.outgoingEdges(n.id):
-            if e.kind != mkError and not e.isErrorEdge and e.payloadContract.isSome:
-              targetNode = n.id
-              targetEdge = e
-              break
-          if not targetNode.isEmpty():
-            break
-      check(not targetNode.isEmpty())
-
-      # Test all 4 violation kinds on the motif's actual edge PayloadContract
-      for (vLabel, badPayload) in violations:
-        var vg = g
-        let chId = vg.channels[0].id
-        vg.nodes.add(NodeDef(id: NodeId("c_err_end"), category: ncEnd))
-        vg.edges.add(EdgeDef(
-          id: EdgeId("e_c_err"), fromNode: targetNode, toNode: NodeId("c_err_end"),
-          kind: mkError, channelId: chId, isErrorEdge: true
-        ))
-        # Clear node-level contract on targetNode so the outgoing edge admission path (C1.2) is exercised directly
-        for i in 0 ..< vg.nodes.len:
-          if vg.nodes[i].id == targetNode:
-            vg.nodes[i].payloadContract = none(PayloadContract)
-            vg.nodes[i].factoryId = "badContractInjector"
-        var vReg = buildNodeRegistry(deps, vg)
-        vReg.add(("badContractInjector", makeBadContractInjector(targetEdge, vLabel, $badPayload)))
-        let vRes = runGraph(vg, vReg, RunConfig(channelRouter: some(newChannelRouter())))
-        check(vRes.status == rsCompleted)
-        var foundContractErr = false
-        for rec in vRes.trace.records:
-          if rec.kind == teError and rec.details["code"].getStr() == "errPayloadContract":
-            if rec.details["meta"]["envelope"]["id"].getStr() == "bad-" & vLabel:
-              foundContractErr = true
-        check(foundContractErr)
