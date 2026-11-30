@@ -378,7 +378,7 @@ def t4_07(cfg: TargetConfig) -> None:
         assert_cli_ok(run_repo_cmd(["nim", "c", "-r", f"--threads:{th}", "--path:src/core", "tests/test_core_standalone.nim"], timeout=120.0))
     for p in sorted((REPO_ROOT / "src" / "cli").glob("*.nim")):
         assert not re.search(r"proc\s+(applyDeltas|runGraph)\b", p.read_text(encoding="utf-8")), p.name
-    assert_cli_ok(run_repo_cmd(["nimble", "test", "--offline"], timeout=420.0))
+    assert_cli_ok(run_repo_cmd(["nimble", "test", "--offline"], timeout=900.0))
     with make_temp_workspace() as ws:
         wp, g01 = Path(ws), EX / "01_sequential.json"
         r1 = assert_cli_ok(run_orch(cfg, ["run", str(g01), "--mode", "mock", "--no-color", "--trace", str(wp / "t1.json")], cwd=wp))

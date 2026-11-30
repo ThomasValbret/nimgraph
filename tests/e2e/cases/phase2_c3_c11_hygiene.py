@@ -201,7 +201,8 @@ def t1_c11_02(cfg: TargetConfig) -> None:
         for tf in t_clis:
             res = _exec(["nim", "c", "-r", "--path:src", f"--nimcache:{tp / f'nc_{tf.stem}'}", f"-o:{tp / tf.stem}", f"tests/{tf.name}"], REPO_ROOT, 120.0)
             assert res.returncode == 0, f"{tf.name}:\n{res.stdout}\n{res.stderr}"
-        nr = _exec(["nimble", "--offline", "test"], _copy_repo(tp / "repo", with_ex=True), 420.0)
+        # Cold-compile of the full unit suite (~55 files) exceeds 420s on GHA (AC11.1, C3.3).
+        nr = _exec(["nimble", "--offline", "test"], _copy_repo(tp / "repo", with_ex=True), 900.0)
         assert nr.returncode == 0, f"nimble test:\n{nr.stdout}\n{nr.stderr}"
 
 
