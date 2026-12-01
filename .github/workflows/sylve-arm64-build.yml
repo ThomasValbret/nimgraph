@@ -27,8 +27,11 @@ jobs:
           mkdir -p bin
           /tmp/nim/bin/nim c -d:release --path:src -o:bin/orch src/cli/orch.nim
           bin/orch help run | grep -q -- '--llm-bindings'
-          bin/orch run examples/spec/01_sequential.json --roles roles --mode mock --profile offline --workspace /tmp --layout stream --no-color
+          bin/orch run examples/spec/01_sequential.json --roles roles --mode mock --profile offline --workspace /tmp --layout stream --no-color --checkpoint /tmp/sylve-checkpoint.json --event-sink /tmp/sylve-events.ndjson --concurrency 1 --run-id sylve_ci --store-dir /tmp/sylve-store --trace /tmp/sylve-trace.json
+          test -s /tmp/sylve-checkpoint.json
+          test -s /tmp/sylve-events.ndjson
           /tmp/nim/bin/nim c -r --path:src tests/test_llm_role_router.nim
+          /tmp/nim/bin/nim c -r --path:src tests/test_cli_provider_bindings.nim
           sha256sum bin/orch > bin/orch.sha256
       - uses: actions/upload-artifact@v4
         with:
