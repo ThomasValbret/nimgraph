@@ -1,6 +1,6 @@
 # `nimgraph`
 
-**Version `0.2.0`** — pin consommé via l'étiquette annotée [`v0.2.0`](https://github.com/ThomasValbret/nimgraph/releases/tag/v0.2.0) (voir [CHANGELOG.md](CHANGELOG.md)).
+**Version `0.2.2`** — pin recommandé via l'étiquette annotée [`v0.2.2`](https://github.com/ThomasValbret/nimgraph/releases/tag/v0.2.2) (historique [`v0.2.0`](https://github.com/ThomasValbret/nimgraph/releases/tag/v0.2.0) ; voir [CHANGELOG.md](CHANGELOG.md)).
 
 Cadre modulaire d'exécution de graphes multi-nœuds agentiques en Nim (>= 2.4.0, sans dépendance Nimble externe) doté d'une interface CLI non interactive (`orch` / `nimgraph`) à rendu ANSI coloré multi-interlocuteurs juxtaposé. Le code produit est exclusivement Nim ; Python n'intervient que dans les suites de tests / CI.
 
@@ -143,8 +143,8 @@ Trois graphes d'exemples exécutables hors-ligne sont fournis dans `examples/` :
 
 | Artefact | Valeur |
 | --- | --- |
-| Paquet (`nimgraph.nimble`) | `0.2.0` |
-| Étiquette Git (pin nimFactory) | `v0.2.0` |
+| Paquet (`nimgraph.nimble`) | `0.2.2` |
+| Étiquette Git (pin nimFactory) | `v0.2.2` (recommandé) ; historique `v0.2.0` |
 | `schemaVersion` courante | `"1.1"` (`C-VER-1`, `SI-10`) |
 | Journal | [CHANGELOG.md](CHANGELOG.md) |
 | Interop hors-processus | [docs/INTEROP.md](docs/INTEROP.md) (`SI-22`) |

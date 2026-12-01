@@ -2,11 +2,11 @@
 
 Le versionnage du paquet (`nimgraph.nimble`) suit le semver du produit. Le versionnage des artefacts persistés (`schemaVersion`) suit `C-VER-1` / `SI-10` : `"1.0"` (v1) et `"1.1"` (Phase 2) ; toute autre version est rejetée (`I2`, `R9`).
 
-Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** sur le SHA CI-vert `1f64a89` (après correctif `SI-24` / T1-P2-C11-02). **`v0.2.1`** : bump de paquet préparé ; **tag annoté non créé** tant que le propriétaire n'a pas ratifié explicitement. Les poussées purement documentaires / bump `nimgraph.nimble` ne relancent plus la suite complète (`SI-23`).
+Pin consommateur (nimFactory) : étiquette annotée recommandée **`v0.2.2`** (ratification `SI-38`, 2026-12-01). Historique conservé : **`v0.2.0`** sur le SHA CI-vert `1f64a89` (après correctif `SI-24` / T1-P2-C11-02) ; **`v0.2.1`** sur `9350f85` (`SI-25`–`SI-33`). Les poussées purement documentaires / bump `nimgraph.nimble` ne relancent plus la suite complète (`SI-23`) ; pour `v0.2.2` le propriétaire exige une CI verte explicite (`workflow_dispatch`) avant le tag.
 
-## [Non publié] — SI-34 / SI-35 / SI-36
+## [0.2.2] — 2026-12-01
 
-Lot orthogonal post-clôture SI-20 (version paquet inchangée jusqu'à ratification propriétaire).
+Lot orthogonal post-clôture SI-20 : profil live, échéance humaine, débat vif, qualification hors-ligne (`SI-34`–`SI-37`). Ratifié `SI-38`.
 
 ### Profil live CLI (`SI-34`)
 
@@ -21,7 +21,11 @@ Lot orthogonal post-clôture SI-20 (version paquet inchangée jusqu'à ratificat
 
 - `buildLiveDebateMotif*` + `speech.emit` (admit/truncate/suppress) ; tribune `SI-33` ; siège humain optionnel `SI-35` ; rôles `intent_announcer` / `speech_orator` / `interceptor` ; exemple `examples/live_debate_demo.json`.
 
-## [0.2.1] — 2026-11-30 — en attente de ratification (pas de tag)
+### Qualification (`SI-37`)
+
+- Note hors-ligne ancrée sur `7f2f0fd` : 59 suites / 212 OK ; e2e 280/280 ; exemples 12/12 ; rejeu et `consumer_conformance` OK.
+
+## [0.2.1] — 2026-11-30 — tag `v0.2.1`
 
 Surface post-`v0.2.0` : découpages C11.3 restants + variante débat à arbitrage (`W5.3` / `SI-33`). Aucun identifiant exporté ni format sérialisé modifié hors la nouvelle fabrique de motif et le rôle `moderator_selector`.
 
@@ -41,7 +45,7 @@ Surface post-`v0.2.0` : découpages C11.3 restants + variante débat à arbitrag
 
 - Ratifications SPEC2/AGENTS (`f69c72b`) ; axes W1–W5 dans `SI-20`.
 - Qualification hors-ligne T5 verte sur `9350f85` (56 suites / 204 OK ; e2e 280/280) ; clôture `SI-20`.
-- Tag `v0.2.1` : **reporté** jusqu'à ratification propriétaire + SHA CI-vert dédié (même discipline que le pin `v0.2.0`/`1f64a89`). Écart tag/main : tip `9350f85` en `0.2.1` sans étiquette.
+- Tag `v0.2.1` : créé sur `9350f85` après ratification propriétaire (`SI-38`, 2026-12-01).
 
 ## [0.2.0] — 2026-11-30 — tag `v0.2.0`
 

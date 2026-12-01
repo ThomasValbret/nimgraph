@@ -1,6 +1,6 @@
 import std/[algorithm, strutils]
 
-version       = "0.2.1"
+version       = "0.2.2"
 author        = "ThomasValbret"
 description   = "Modular multi-node agentic graph framework and colored multi-interlocutor CLI"
 license       = "MIT"
