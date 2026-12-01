@@ -1,0 +1,39 @@
+name: Build Sylve ARM64 engine
+on:
+  push:
+    branches:
+      - fix/sylve-arm64-build-20261201
+permissions:
+  contents: read
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl xz-utils git gcc libc6-dev libssl3
+      - uses: actions/checkout@v4
+      - name: Install pinned ARM64 Nim compiler
+        run: |
+          curl -fsSL -o /tmp/nim.tar.xz 'https://github.com/nim-lang/nightlies/releases/download/2026-11-13-version-2-4-b27dcb4f70883978e984e427cc24b64eeb7c875f/nim-2.4.2-linux_arm64.tar.xz'
+          echo '58e86d84e679d003ec04320b2411cd10aefd942132f9eaf6c583012b22be3595  /tmp/nim.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/nim
+          tar -xf /tmp/nim.tar.xz -C /tmp/nim --strip-components=1
+          /tmp/nim/bin/nim --version
+      - name: Build and verify engine
+        run: |
+          mkdir -p bin
+          /tmp/nim/bin/nim c -d:release --path:src -o:bin/orch src/cli/orch.nim
+          bin/orch help run | grep -q -- '--llm-bindings'
+          bin/orch run examples/spec/01_sequential.json --roles roles --mode mock --profile offline --workspace /tmp --layout stream --no-color
+          /tmp/nim/bin/nim c -r --path:src tests/test_llm_role_router.nim
+          sha256sum bin/orch > bin/orch.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sylve-orch-linux-arm64-bookworm
+          path: |
+            bin/orch
+            bin/orch.sha256
+          retention-days: 7
