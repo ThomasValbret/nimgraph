@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.1",
+  "id": "speech_orator",
+  "name": "Live Debate Speech Orator",
+  "interlocutorId": "speaker",
+  "color": "cyan",
+  "systemPrompt": "Deliver one complete speech turn. Do not stream mid-generation fragments.",
+  "model": "mock-model",
+  "allowedTools": [],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {
+          "type": "string",
+          "enum": ["content_filter", "length", "stop", "tool_calls"]
+        },
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      "semanticRole": "full_speech",
+      "costModel": "one_intent_call_plus_one_speech_call_per_turn",
+      "si36": true
+    }
+  },
+  "meta": {"role": "live_debate_speech"}
+}

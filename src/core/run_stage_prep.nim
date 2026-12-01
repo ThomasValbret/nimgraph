@@ -10,14 +10,26 @@ proc prepStep*(rl: RunLoop, sc: StepCtx): StageCtl =
   stepNodes = readyNodes
   stepInbox = pendingInbox
 
-  # C9 : pré-passe des portes humaines, attente persistée avant toute exécution du step
+  # C9 / SI-35 : pré-passe des portes humaines (attente, échéance, stale) avant exécution du step
   var humanHalt = false
   for hnid in readyNodes:
     let hOpt = g.findNode(hnid)
     if hOpt.isNone or hOpt.get().category != ncHuman:
       continue
-    let dec = evaluateHumanGate(g, hOpt.get(), runId, step, cfg.humanPort)
+    let already = humanResolved.hasKey($hnid)
+    var waitStart = none(int64)
+    if humanWaitStarted.hasKey($hnid) and humanWaitStarted[$hnid].kind == JInt:
+      waitStart = some(humanWaitStarted[$hnid].getBiggestInt())
+    let dec = evaluateHumanGate(g, hOpt.get(), runId, step, cfg.humanPort,
+      lockedClock, waitStart, already)
+    if dec.waitStartedMs.isSome:
+      humanWaitStarted[$hnid] = %dec.waitStartedMs.get()
     if dec.state == hgsReady:
+      humanResolved[$hnid] = canonicalJson(%*{
+        "step": step, "reason": dec.reason, "timedOut": dec.timedOut
+      })
+      if humanWaitStarted.hasKey($hnid):
+        humanWaitStarted.delete($hnid)
       if dec.confirmed:
         if not emitAndRecordInfo(rl, step, InfoEvent(
           nodeId: hnid, interlocutorId: hOpt.get().interlocutorId, kind: "human_confirm",
@@ -25,7 +37,20 @@ proc prepStep*(rl: RunLoop, sc: StepCtx): StageCtl =
           meta: canonicalJson(%*{"approved": true}))):
           humanHalt = true
           break
-      humanOutcomes.add((nodeId: hnid, outcome: buildHumanOutcome(g, hOpt.get(), step, dec.payload)))
+      if dec.timedOut:
+        discard emitAndRecordInfo(rl, step, InfoEvent(
+          nodeId: hnid, interlocutorId: hOpt.get().interlocutorId, kind: "human_timeout",
+          text: "human gate timed out with default payload on node '" & $hnid & "'",
+          meta: canonicalJson(%*{"reason": "human_timeout", "onTimeout": "default"})))
+      humanOutcomes.add((nodeId: hnid, outcome: buildHumanOutcome(
+        g, hOpt.get(), step, dec.payload, dec.reason, dec.timedOut)))
+      continue
+    if dec.state == hgsStale:
+      discard addTrace(rl, step, teError, hnid, runtimeErrorToJson(dec.error.get()))
+      discard emitAndRecordInfo(rl, step, InfoEvent(
+        nodeId: hnid, kind: "error", text: dec.error.get().message,
+        meta: runtimeErrorToJson(dec.error.get())))
+      # Entrée tardive : événement tracé, aucun effet sur l'état (SI-35 AC35.4)
       continue
     if dec.error.isSome:
       discard addTrace(rl, step, teError, hnid, runtimeErrorToJson(dec.error.get()))
@@ -37,8 +62,17 @@ proc prepStep*(rl: RunLoop, sc: StepCtx): StageCtl =
       discard emitAndRecordInfo(rl, step, InfoEvent(
         nodeId: hnid, interlocutorId: hOpt.get().interlocutorId, kind: "human_waiting",
         text: "waiting for external input on human node '" & $hnid & "'",
-        meta: canonicalJson(%*{"runId": $runId, "nodeId": $hnid})))
+        meta: canonicalJson(%*{
+          "runId": $runId, "nodeId": $hnid,
+          "waitStartedMs": if dec.waitStartedMs.isSome: %dec.waitStartedMs.get() else: newJNull()
+        })))
     if dec.state == hgsDenied:
+      finalStatus = rsFailed
+    elif dec.timedOut and dec.error.isSome and dec.error.get().kind == ekTimeout:
+      # SI-35 onTimeout=fail
+      humanResolved[$hnid] = canonicalJson(%*{
+        "step": step, "reason": "human_timeout", "timedOut": true, "onTimeout": "fail"
+      })
       finalStatus = rsFailed
     else:
       finalStatus = rsWaiting
@@ -47,7 +81,7 @@ proc prepStep*(rl: RunLoop, sc: StepCtx): StageCtl =
         g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
         currentState, readyNodes, completedNodes, pendingInbox, hSnap,
         @[], completedAttempts, unknownEffects, rsWaiting,
-        meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)))
+        meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)))
       discard addTrace(rl, step, teCheckpoint, NodeId(""), %*{"step": step, "point": "human_waiting"})
     humanHalt = true
     break

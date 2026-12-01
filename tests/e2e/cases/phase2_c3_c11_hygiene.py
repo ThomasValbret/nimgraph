@@ -103,7 +103,8 @@ def t1_c3_04(cfg: TargetConfig) -> None:
 def t1_c3_05(cfg: TargetConfig) -> None:
     graphs = sorted((REPO_ROOT / "examples").glob("*.json")) + sorted((REPO_ROOT / "examples/spec").glob("*.json"))
     traces = sorted((REPO_ROOT / "examples/spec/results/traces").glob("*.json"))
-    assert len(graphs) == 11 and len(traces) == 9
+    # SI-36 : examples/live_debate_demo.json s'ajoute aux 11 graphes historiques.
+    assert len(graphs) == 12 and len(traces) == 9
     with make_temp_workspace() as ws:
         for gp in graphs:
             assert_cli_ok(run_orch(cfg, ["validate", str(gp), "--roles", ROLES_DIR], cwd=ws), gp.name)

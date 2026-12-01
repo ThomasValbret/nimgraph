@@ -20,7 +20,7 @@ proc commitStep*(rl: RunLoop, sc: StepCtx): StageCtl =
       currentState, readyNodes, completedNodes, stepInbox, rSnap,
       stepActivations, mergeCompletedAttempts(completedAttempts, stepCompletedAttempts),
       unknownEffects, rsRunning, stagedOutbound = stepOutbound,
-      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
     ))
     if not addTrace(rl, step, teCheckpoint, NodeId(""), %*{"step": step, "point": "subgraph_interrupted"}):
       return scBreak
@@ -34,7 +34,7 @@ proc commitStep*(rl: RunLoop, sc: StepCtx): StageCtl =
       currentState, readyNodes, completedNodes, pendingInbox, rSnap,
       stepActivations, mergeCompletedAttempts(completedAttempts, stepCompletedAttempts),
       unknownEffects, rsRunning, stagedOutbound = stepOutbound,
-      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
     ))
     if not addTrace(rl, step, teCheckpoint, NodeId(""), %*{"step": step, "point": "pre_barrier"}):
       return scBreak
@@ -97,7 +97,7 @@ proc commitStep*(rl: RunLoop, sc: StepCtx): StageCtl =
       currentState, readyNodes, completedNodes, @[], rSnap,
       stepActivations, completedAttempts, unknownEffects, rsRunning,
       stagedOutbound = stepOutbound,
-      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
     ))
     if not addTrace(rl, step, teCheckpoint, NodeId(""), %*{"step": step, "point": "pre_publish"}):
       return scBreak
@@ -158,7 +158,7 @@ proc commitStep*(rl: RunLoop, sc: StepCtx): StageCtl =
       g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
       currentState, @[], completedNodes, @[], rSnap,
       @[], completedAttempts, unknownEffects, rsRunning,
-      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
     ))
     if not addTrace(rl, step, teCheckpoint, NodeId(""), %*{"step": step, "point": "post_barrier"}):
       return scBreak
@@ -176,7 +176,7 @@ proc commitStep*(rl: RunLoop, sc: StepCtx): StageCtl =
       g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
       currentState, readyNodes, completedNodes, pendingInbox, rSnap,
       @[], completedAttempts, unknownEffects, rsRunning,
-      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
     ))
     if not addTrace(rl, step, teCheckpoint, NodeId(""), %*{"step": step, "point": "post_publish"}):
       return scBreak
@@ -189,7 +189,7 @@ proc commitStep*(rl: RunLoop, sc: StepCtx): StageCtl =
       g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
       currentState, readyNodes, completedNodes, pendingInbox, rSnap,
       @[], completedAttempts, unknownEffects, rsRunning,
-      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
     ))
     interruptedOnce = true
     return scBreak
@@ -201,7 +201,7 @@ proc commitStep*(rl: RunLoop, sc: StepCtx): StageCtl =
     g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
     currentState, readyNodes, completedNodes, pendingInbox, rSnap,
     @[], completedAttempts, unknownEffects, cpStatus,
-    meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+    meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
   )
   lastCp = some(cp)
   var cpTraced = false

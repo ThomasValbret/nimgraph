@@ -44,6 +44,8 @@ type
     interruptedOnce*: bool
     j03Aborted*: bool
     resolvedRunners*: seq[tuple[nodeId: NodeId, runner: NodeRunner]]
+    humanWaitStarted*: JsonNode
+    humanResolved*: JsonNode
 
   StepCtx* = ref object
     stepNodes*: seq[NodeId]
@@ -140,6 +142,8 @@ template streamFailed*(): untyped {.dirty.} = rl.streamFailed
 template interruptedOnce*(): untyped {.dirty.} = rl.interruptedOnce
 template j03Aborted*(): untyped {.dirty.} = rl.j03Aborted
 template resolvedRunners*(): untyped {.dirty.} = rl.resolvedRunners
+template humanWaitStarted*(): untyped {.dirty.} = rl.humanWaitStarted
+template humanResolved*(): untyped {.dirty.} = rl.humanResolved
 template stepNodes*(): untyped {.dirty.} = sc.stepNodes
 template stepInbox*(): untyped {.dirty.} = sc.stepInbox
 template humanOutcomes*(): untyped {.dirty.} = sc.humanOutcomes
@@ -244,6 +248,8 @@ proc newRunLoop*(g: GraphDef, registry: NodeRegistry, cfg: RunConfig,
   var pendingInbox: seq[tuple[nodeId: NodeId, envelopes: seq[Envelope]]] = @[]
   var joinCoord: JoinCoordinator
   var activeSubgraphCheckpoints = newJObject()
+  var humanWaitStarted = newJObject()
+  var humanResolved = newJObject()
   var startStep = 0
   var initialSeq = 1'i64
 
@@ -297,6 +303,13 @@ proc newRunLoop*(g: GraphDef, registry: NodeRegistry, cfg: RunConfig,
        cp.meta["subgraphCheckpoints"].kind == JObject:
       for k, v in cp.meta["subgraphCheckpoints"].pairs:
         activeSubgraphCheckpoints[k] = cloneJson(v)
+    if not cp.meta.isNil and cp.meta.kind == JObject:
+      if cp.meta.hasKey("humanWaitStarted") and cp.meta["humanWaitStarted"].kind == JObject:
+        for k, v in cp.meta["humanWaitStarted"].pairs:
+          humanWaitStarted[k] = cloneJson(v)
+      if cp.meta.hasKey("humanResolved") and cp.meta["humanResolved"].kind == JObject:
+        for k, v in cp.meta["humanResolved"].pairs:
+          humanResolved[k] = cloneJson(v)
     readyNodes = cp.readyNodes
     sort(readyNodes)
     completedNodes = cp.completedNodes
@@ -453,6 +466,8 @@ proc newRunLoop*(g: GraphDef, registry: NodeRegistry, cfg: RunConfig,
     finalStatus: finalStatus,
     streamFailed: streamFailed,
     interruptedOnce: interruptedOnce,
+    humanWaitStarted: humanWaitStarted,
+    humanResolved: humanResolved,
     j03Aborted: j03Aborted,
     resolvedRunners: resolvedRunners
   )

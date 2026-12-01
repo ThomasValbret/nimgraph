@@ -6,7 +6,7 @@ import ../llm/[types as llmTypes, keys]
 import ../tools/provider
 import ../roles/[factories, accounting_bridge]
 import ./[
-  renderer, m8_helpers, events_cli, m10_helpers,
+  renderer, m8_helpers, events_cli, m10_helpers, live_profile,
   cli_types, secrets_cli, graph_norm_nodes, graph_norm, roles_cli,
   trace_cli, nimagent_cli, llm_cli
 ]
@@ -35,6 +35,16 @@ proc executeNormalizedGraph*(g: GraphDef, roles: seq[RoleSpec], mode: string,
   ## Exécute un GraphDef normalisé avec suivi budgétaire, caviardage et rendu coloré (D2, D6, R28, R35, R37).
   let secrets = mergeSecretLists(collectRedactionSecrets(workspaceRoot, explicitKeysPath), extraSecrets)
   let cleanPrompt = redactSecrets(prompt, secrets)
+
+  let budgetGuard = checkLiveBudgetGuard(m8Opts.profile, hasMaxBudget)
+  if budgetGuard.isSome:
+    result = CliExecResult(exitCode: 1, stderrText: redactSecrets(budgetGuard.get().message, secrets))
+    return
+  let profRes = resolveProfilePorts(m8Opts.profile, m8Opts.clockOffsetMs)
+  if not profRes.ok:
+    result = CliExecResult(exitCode: 1, stderrText: redactSecrets(profRes.error.get().message, secrets))
+    return
+  let profilePorts = profRes.ports
 
   var resumeCpOpt = none(Checkpoint)
   if m8Opts.resumePath.len > 0:
@@ -108,12 +118,13 @@ proc executeNormalizedGraph*(g: GraphDef, roles: seq[RoleSpec], mode: string,
     if fileExists(candidate):
       webFx = candidate
 
+  let effAllowLiveWeb = allowLiveWeb or profilePorts.allowLiveWeb
   let baseProvider = defaultToolProvider(
     workspaceRoot = workspaceRoot,
     allowShell = allowShell,
     allowWrite = allowWrite,
     webFixturesPath = webFx,
-    allowLiveWeb = allowLiveWeb
+    allowLiveWeb = effAllowLiveWeb
   )
   var safeProvider = wrapToolProviderWithRedaction(baseProvider, secrets)
   when defined(nimgraphNimagent):
@@ -142,10 +153,16 @@ proc executeNormalizedGraph*(g: GraphDef, roles: seq[RoleSpec], mode: string,
     if reg[idx].factoryId in [FactoryTool, "role.tool", "ncTool"]:
       reg[idx].runner = wrapToolRunnerWithFailureCapture(reg[idx].runner, failBox)
 
-  let effClock = if m8Opts.storeDir.len > 0 or m8Opts.clockOffsetMs != 0'i64:
-                   newWallClock(m8Opts.clockOffsetMs)
-                 else:
-                   defaultClock()
+  # SI-34 : profil live compose Clock/Rng hors core ; offline conserve défaut déterministe.
+  # Store/offset hors profil live : horloge murale CLI historique préservée.
+  let effClock =
+    if profilePorts.profile == ProfileLive:
+      profilePorts.clock
+    elif m8Opts.storeDir.len > 0 or m8Opts.clockOffsetMs != 0'i64:
+      newWallClock(m8Opts.clockOffsetMs)
+    else:
+      profilePorts.clock
+  let effRng = profilePorts.rng
   let effStaleEpoch = parseStalePublishEpochArg(m8Opts.injectFault)
 
   let runCfg = RunConfig(
@@ -153,7 +170,7 @@ proc executeNormalizedGraph*(g: GraphDef, roles: seq[RoleSpec], mode: string,
     leaseStore: storeSetup.leaseStore,
     leaseTtlMs: m8Opts.leaseTtlMs,
     humanPort: humanSetup.port,
-    rng: defaultRng(),
+    rng: effRng,
     clock: effClock,
     eventSink: evOpen.sink,
     executor: exec,

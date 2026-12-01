@@ -302,6 +302,8 @@ Critères d'acceptation :
 - AC9.1. Un run atteignant un nœud humain sans entrée se termine en attente, avec checkpoint ; la reprise avec entrée conforme produit le résultat final identique à un run continu avec l'entrée fournie immédiatement.
 - AC9.2. Une entrée non conforme est refusée fermement ; le run reste en attente ; aucun effet externe n'a lieu.
 
+Extension d'échéance déclarative (sans bump de `schemaVersion` ni nouvel enum) : voir `SI-35` dans `docs/SPEC-ISSUES.md` (`deadlineMs` / `onTimeout` / `defaultPayload` dans `NodeDef.config`).
+
 ## 15. C10 : grammaire fermée des conditions d'arête (P2)
 
 Exigence :

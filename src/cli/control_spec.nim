@@ -54,6 +54,9 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
   let humanInFlag = strFlag("--human-input", "<input.json>", "Human input JSON {schemaVersion, runId, nodeId, payload} stored under (RunId, NodeId) (C9)")
   let hostConfirmFlag = enumFlag("--host-confirm", @["approve", "deny"], "",
     "Injected host confirmation decision for human nodes (approve|deny) (C9.4)", tier = cpHostAttached)
+  let profileFlag = enumFlag("--profile", @["offline", "live"], "offline",
+    "Injection profile: offline (deterministic default) or live (wall clock, OS RNG, live transports) (SI-34)",
+    tier = cpHostAttached)
   when defined(nimgraphNimagent):
     let adapterFlag = enumFlag("--adapter", @["none", "nimagent", "mock"], "none",
       "Optional nimagent adapter backend (none|nimagent|mock)", tier = cpHostAttached)
@@ -87,7 +90,8 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
     clockOffsetFlag,
     clockAdvanceFlag,
     humanInFlag,
-    hostConfirmFlag
+    hostConfirmFlag,
+    profileFlag
   ]
   when defined(nimgraphNimagent):
     runFlags.add(adapterFlag)
@@ -126,7 +130,8 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
     clockOffsetFlag,
     clockAdvanceFlag,
     humanInFlag,
-    hostConfirmFlag
+    hostConfirmFlag,
+    profileFlag
   ]
   when defined(nimgraphNimagent):
     resumeFlags.add(adapterFlag)

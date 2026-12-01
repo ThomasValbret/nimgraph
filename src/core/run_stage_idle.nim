@@ -24,7 +24,7 @@ proc idleStep*(rl: RunLoop): StageCtl =
         g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
         currentState, readyNodes, completedNodes, pendingInbox, rSnap,
         @[], completedAttempts, unknownEffects, rsCompleted,
-        meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+        meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
       )
       lastCp = some(cpDone)
       if not emitStreamKind(rl, curStepForEvent, sekStepEnd, NodeId(""), "completed", %*{"step": curStepForEvent}):
@@ -46,7 +46,7 @@ proc idleStep*(rl: RunLoop): StageCtl =
     g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
     currentState, readyNodes, completedNodes, pendingInbox, rSnap,
     @[], completedAttempts, unknownEffects, cpStatus,
-    meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+    meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
   )
   lastCp = some(cp)
   if cfg.checkpointInterval > 0 and (step mod cfg.checkpointInterval == 0):

@@ -1,0 +1,528 @@
+{
+  "channels": [
+    {
+      "allowedKinds": [
+        "control",
+        "data",
+        "error"
+      ],
+      "capacity": 0,
+      "id": "ch_direct",
+      "meta": null,
+      "semantics": "direct"
+    },
+    {
+      "allowedKinds": [
+        "control",
+        "data",
+        "error"
+      ],
+      "capacity": 64,
+      "id": "floor.log",
+      "meta": null,
+      "semantics": "queue"
+    }
+  ],
+  "conflictPolicy": "fail_closed",
+  "edges": [
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "close_out",
+      "id": "e_close_end",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "end"
+    },
+    {
+      "channelId": "floor.log",
+      "condition": "",
+      "fromNode": "emit_arbiter",
+      "id": "e_emit_floor",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "slotId": null,
+      "toNode": "floor_sink"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "floor_sink",
+      "id": "e_floor_gate",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "turn_gate"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "turn_gate",
+      "id": "e_gate_close",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "close_out"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "turn_gate",
+      "id": "e_gate_intent",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": {
+        "loopBack": true
+      },
+      "slotId": null,
+      "toNode": "intent_announce"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "human_seat",
+      "id": "e_human_ia",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "intercept_a"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "human_seat",
+      "id": "e_human_ib",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "intercept_b"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "human_seat",
+      "id": "e_human_speech",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "speech"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "intercept_a",
+      "id": "e_ia_emit",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "slotId": null,
+      "toNode": "emit_arbiter"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "intercept_b",
+      "id": "e_ib_emit",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "slotId": null,
+      "toNode": "emit_arbiter"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "intent_announce",
+      "id": "e_intent_human",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "slotId": null,
+      "toNode": "human_seat"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "speech",
+      "id": "e_speech_emit",
+      "isErrorEdge": false,
+      "kind": "data",
+      "meta": null,
+      "slotId": null,
+      "toNode": "emit_arbiter"
+    },
+    {
+      "channelId": "ch_direct",
+      "condition": "",
+      "fromNode": "start",
+      "id": "e_start",
+      "isErrorEdge": false,
+      "kind": "control",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "slotId": null,
+      "toNode": "intent_announce"
+    }
+  ],
+  "entryNode": "start",
+  "id": "motif_live_debate",
+  "maxSteps": 24,
+  "meta": {
+    "costModel": {
+      "interceptor": "one_evaluation_per_interceptor_per_turn",
+      "speaker": "one_intent_call_plus_one_speech_call_per_turn"
+    },
+    "emissionRule": "truncate",
+    "floorLogChannel": "floor.log",
+    "floorLogSemantics": "csQueue",
+    "includeHumanSeat": true,
+    "maxTurns": 2,
+    "motif": "liveDebate",
+    "si36": true,
+    "truncateAtChars": 40
+  },
+  "name": "Live Debate with Deterministic Interruption",
+  "nodes": [
+    {
+      "category": "merge",
+      "config": {
+        "joinPolicy": "first_success",
+        "mergeMode": "concat",
+        "outputSlot": "consensus"
+      },
+      "factoryId": "merge",
+      "id": "close_out",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [
+        "floor_log"
+      ],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "consensus"
+      ]
+    },
+    {
+      "category": "merge",
+      "config": {
+        "interruptSlots": [
+          "interrupt_a",
+          "interrupt_b",
+          "interrupt_human"
+        ],
+        "joinPolicy": "all_required",
+        "outputSlot": "last_act",
+        "rule": "truncate",
+        "speechSlot": "speech",
+        "truncateAtChars": 40
+      },
+      "factoryId": "speech.emit",
+      "id": "emit_arbiter",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [
+        "interrupt_a",
+        "interrupt_b",
+        "interrupt_human",
+        "speech"
+      ],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "last_act"
+      ]
+    },
+    {
+      "category": "end",
+      "config": null,
+      "factoryId": "",
+      "id": "end",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": []
+    },
+    {
+      "category": "merge",
+      "config": {
+        "iterationSlot": "turn",
+        "maxIterations": 2,
+        "mergeMode": "concat",
+        "outputSlot": "floor_log",
+        "sourceSlots": [
+          "floor_log",
+          "last_act"
+        ]
+      },
+      "factoryId": "merge",
+      "id": "floor_sink",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "floor_log",
+        "turn"
+      ]
+    },
+    {
+      "category": "human",
+      "config": {
+        "deadlineMs": 30,
+        "defaultPayload": "pass",
+        "onTimeout": "default",
+        "outputSlot": "interrupt_human"
+      },
+      "factoryId": "",
+      "id": "human_seat",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": [
+        "interrupt_human"
+      ]
+    },
+    {
+      "category": "llm",
+      "config": {
+        "outputSlot": "intent",
+        "promptTemplate": "Announce brief intent for turn {{slot:turn}} on {{prompt}}. Floor: {{slot:floor_log}}"
+      },
+      "factoryId": "llm",
+      "id": "intent_announce",
+      "interlocutorId": "speaker",
+      "meta": null,
+      "reads": [
+        "floor_log",
+        "prompt",
+        "turn"
+      ],
+      "roleId": "intent_announcer",
+      "toolName": "",
+      "writes": [
+        "intent"
+      ]
+    },
+    {
+      "category": "llm",
+      "config": {
+        "outputSlot": "interrupt_a",
+        "promptTemplate": "Evaluate intent {{slot:intent}}. Reply pass or interrupt text."
+      },
+      "factoryId": "llm",
+      "id": "intercept_a",
+      "interlocutorId": "interceptor_a",
+      "meta": null,
+      "reads": [
+        "floor_log",
+        "intent"
+      ],
+      "roleId": "interceptor",
+      "toolName": "",
+      "writes": [
+        "interrupt_a"
+      ]
+    },
+    {
+      "category": "llm",
+      "config": {
+        "outputSlot": "interrupt_b",
+        "promptTemplate": "Evaluate intent {{slot:intent}}. Reply pass or interrupt text."
+      },
+      "factoryId": "llm",
+      "id": "intercept_b",
+      "interlocutorId": "interceptor_b",
+      "meta": null,
+      "reads": [
+        "floor_log",
+        "intent"
+      ],
+      "roleId": "interceptor",
+      "toolName": "",
+      "writes": [
+        "interrupt_b"
+      ]
+    },
+    {
+      "category": "llm",
+      "config": {
+        "outputSlot": "speech",
+        "promptTemplate": "Full speech for intent {{slot:intent}} on {{prompt}} | floor: {{slot:floor_log}}"
+      },
+      "factoryId": "llm",
+      "id": "speech",
+      "interlocutorId": "speaker",
+      "meta": null,
+      "reads": [
+        "floor_log",
+        "intent",
+        "prompt"
+      ],
+      "roleId": "speech_orator",
+      "toolName": "",
+      "writes": [
+        "speech"
+      ]
+    },
+    {
+      "category": "start",
+      "config": null,
+      "factoryId": "",
+      "id": "start",
+      "interlocutorId": "",
+      "meta": null,
+      "payloadContract": {
+        "meta": {
+          "semanticRole": "task"
+        },
+        "root": {
+          "optional": {
+            "prompt": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "reads": [],
+      "roleId": "",
+      "toolName": "",
+      "writes": []
+    },
+    {
+      "category": "router",
+      "config": {
+        "defaultTarget": "intent_announce",
+        "routes": [
+          {
+            "gte": 2,
+            "target": "close_out",
+            "whenSlot": "turn"
+          }
+        ]
+      },
+      "factoryId": "router",
+      "id": "turn_gate",
+      "interlocutorId": "",
+      "meta": null,
+      "reads": [
+        "turn"
+      ],
+      "roleId": "",
+      "toolName": "",
+      "writes": []
+    }
+  ],
+  "schemaVersion": "1.1",
+  "slots": [
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "consensus",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "floor_log",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "intent",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "pass",
+      "id": "interrupt_a",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "pass",
+      "id": "interrupt_b",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "pass",
+      "id": "interrupt_human",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "last_act",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "pass",
+      "id": "pass_token",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "live debate demo",
+      "id": "prompt",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": "",
+      "id": "speech",
+      "required": false,
+      "slotType": "string"
+    },
+    {
+      "conflictPolicy": null,
+      "defaultValue": 0,
+      "id": "turn",
+      "required": false,
+      "slotType": "int"
+    }
+  ]
+}

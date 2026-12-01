@@ -4,6 +4,23 @@ Le versionnage du paquet (`nimgraph.nimble`) suit le semver du produit. Le versi
 
 Pin consommateur (nimFactory) : étiquette annotée **`v0.2.0`** sur le SHA CI-vert `1f64a89` (après correctif `SI-24` / T1-P2-C11-02). **`v0.2.1`** : bump de paquet préparé ; **tag annoté non créé** tant que le propriétaire n'a pas ratifié explicitement. Les poussées purement documentaires / bump `nimgraph.nimble` ne relancent plus la suite complète (`SI-23`).
 
+## [Non publié] — SI-34 / SI-35 / SI-36
+
+Lot orthogonal post-clôture SI-20 (version paquet inchangée jusqu'à ratification propriétaire).
+
+### Profil live CLI (`SI-34`)
+
+- `--profile offline|live` (défaut `offline`) ; closures Clock/Rng live dans `src/adapters/live_ports.nim` (hors `src/core`).
+- Profil `live` exige `--max-budget-eur` explicite (`ekBudget`) ; re-exécutions non reproductibles, rejeux exacts.
+
+### Échéance de porte humaine (`SI-35`, extension C9)
+
+- `NodeDef.config` : `deadlineMs`, `onTimeout` (`default`|`fail`), `defaultPayload` validé à la construction ; mesure via `Clock` injectée ; entrée tardive → `ekStale` ; aucun bump de `schemaVersion` ni nouvel enum.
+
+### Motif débat vif (`SI-36`)
+
+- `buildLiveDebateMotif*` + `speech.emit` (admit/truncate/suppress) ; tribune `SI-33` ; siège humain optionnel `SI-35` ; rôles `intent_announcer` / `speech_orator` / `interceptor` ; exemple `examples/live_debate_demo.json`.
+
 ## [0.2.1] — 2026-11-30 — en attente de ratification (pas de tag)
 
 Surface post-`v0.2.0` : découpages C11.3 restants + variante débat à arbitrage (`W5.3` / `SI-33`). Aucun identifiant exporté ni format sérialisé modifié hors la nouvelle fabrique de motif et le rôle `moderator_selector`.
