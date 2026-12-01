@@ -22,6 +22,7 @@ type
     hostConfirm*: string
     adapter*: string
     profile*: string
+    llmBindingsPath*: string
 
 proc redactM8Json*(node: JsonNode, secrets: openArray[string]): JsonNode =
   ## Caviarde récursivement les chaînes d'un JsonNode de manière canonique (R12, R37).
@@ -82,7 +83,8 @@ proc extractM8RunOptions*(cmd: ParsedCommand): tuple[ok: bool, opts: M8RunOption
     humanInputPath: getFlagStr(cmd, "--human-input").strip(),
     hostConfirm: getFlagStr(cmd, "--host-confirm").strip(),
     adapter: getFlagStr(cmd, "--adapter", "none").strip(),
-    profile: getFlagStr(cmd, "--profile", "offline").strip()
+    profile: getFlagStr(cmd, "--profile", "offline").strip(),
+    llmBindingsPath: getFlagStr(cmd, "--llm-bindings").strip()
   ), "")
 
 proc resolveResumeTargets*(cmd: ParsedCommand): tuple[ok: bool, graphPath: string, resumePath: string, error: string] =

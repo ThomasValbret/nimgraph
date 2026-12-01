@@ -8,7 +8,7 @@ import ../roles/[factories, accounting_bridge]
 import ./[
   renderer, m8_helpers, events_cli, m10_helpers, live_profile,
   cli_types, secrets_cli, graph_norm_nodes, graph_norm, roles_cli,
-  trace_cli, nimagent_cli, llm_cli
+  trace_cli, nimagent_cli, llm_cli, provider_bindings
 ]
 
 export cli_types, secrets_cli, graph_norm_nodes, graph_norm, roles_cli, trace_cli, nimagent_cli, llm_cli
@@ -76,14 +76,48 @@ proc executeNormalizedGraph*(g: GraphDef, roles: seq[RoleSpec], mode: string,
   let effRunId = if m8Opts.runId.len > 0: m8Opts.runId else: "cli-run"
   let useNimagent = isNimagentAdapterActive(m8Opts.adapter)
   var llmClientVal: LlmClient
-  when defined(nimgraphNimagent):
-    if useNimagent:
-      if hasMaxBudget and maxBudgetEur == 0.0:
-        llmClientVal = makeZeroBudgetClient("mock-model")
+  if mode == "routed":
+    if useNimagent or m8Opts.llmBindingsPath.len == 0 or not hasMaxBudget or maxBudgetEur <= 0.0:
+      result = CliExecResult(exitCode: 1, stderrText: "Routed mode requires bindings and an explicit positive budget; adapter mixing is unavailable")
+      return
+    var bindingDoc: JsonNode
+    try:
+      bindingDoc = parseFile(m8Opts.llmBindingsPath)
+    except CatchableError:
+      result = CliExecResult(exitCode: 1, stderrText: "Cannot read provider bindings")
+      return
+    let bindingRes = buildProviderBindings(bindingDoc, tracker)
+    if not bindingRes.ok:
+      result = CliExecResult(exitCode: 1, stderrText: redactSecrets(bindingRes.error, secrets))
+      return
+    let coverage = validateProviderCoverage(g, roles, bindingDoc)
+    if not coverage.ok:
+      result = CliExecResult(exitCode: 1, stderrText: coverage.error)
+      return
+    llmClientVal = bindingRes.client
+  elif m8Opts.llmBindingsPath.len > 0:
+    result = CliExecResult(exitCode: 1, stderrText: "Provider bindings require routed mode")
+    return
+  else:
+    when defined(nimgraphNimagent):
+      if useNimagent:
+        if hasMaxBudget and maxBudgetEur == 0.0:
+          llmClientVal = makeZeroBudgetClient("mock-model")
+        else:
+          let rawNimCli = buildNimagentLlmClient(g, accRes.port, tracker, m8Opts.hostConfirm, "mock-model", effRunId)
+          llmClientVal = wrapLlmClientForFaults(rawNimCli, m8Opts.transportRetries, m8Opts.injectFault, tracker, accRes.port)
       else:
-        let rawNimCli = buildNimagentLlmClient(g, accRes.port, tracker, m8Opts.hostConfirm, "mock-model", effRunId)
-        llmClientVal = wrapLlmClientForFaults(rawNimCli, m8Opts.transportRetries, m8Opts.injectFault, tracker, accRes.port)
+        let llmRes = buildLlmClientForMode(
+          mode, hasMaxBudget, maxBudgetEur, workspaceRoot,
+          explicitKeysPath, effReplayFile, secrets, accRes.port, tracker,
+          m8Opts.transportRetries, m8Opts.injectFault
+        )
+        if not llmRes.ok:
+          result = CliExecResult(exitCode: 1, stderrText: redactSecrets(llmRes.error, secrets))
+          return
+        llmClientVal = llmRes.client
     else:
+      discard useNimagent
       let llmRes = buildLlmClientForMode(
         mode, hasMaxBudget, maxBudgetEur, workspaceRoot,
         explicitKeysPath, effReplayFile, secrets, accRes.port, tracker,
@@ -93,17 +127,6 @@ proc executeNormalizedGraph*(g: GraphDef, roles: seq[RoleSpec], mode: string,
         result = CliExecResult(exitCode: 1, stderrText: redactSecrets(llmRes.error, secrets))
         return
       llmClientVal = llmRes.client
-  else:
-    discard useNimagent
-    let llmRes = buildLlmClientForMode(
-      mode, hasMaxBudget, maxBudgetEur, workspaceRoot,
-      explicitKeysPath, effReplayFile, secrets, accRes.port, tracker,
-      m8Opts.transportRetries, m8Opts.injectFault
-    )
-    if not llmRes.ok:
-      result = CliExecResult(exitCode: 1, stderrText: redactSecrets(llmRes.error, secrets))
-      return
-    llmClientVal = llmRes.client
 
   let evOpen = openCliEventSink(m8Opts.eventsPath, secrets, m8Opts.injectFault)
   if not evOpen.ok:

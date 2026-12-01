@@ -10,7 +10,7 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
   let effMinWidth = if policy.minWidth >= 1: policy.minWidth else: 1
   let effMinConc = if policy.minConcurrency >= 1: policy.minConcurrency else: 1
 
-  let runModes = if policy.allowLiveLlm: @["mock", "replay", "gemini"] else: @["mock", "replay"]
+  let runModes = if policy.allowLiveLlm: @["mock", "replay", "gemini", "routed"] else: @["mock", "replay"]
   let demoModes = if policy.allowLiveLlm: @["mock", "gemini"] else: @["mock"]
   let layouts = @["juxtaposed", "stream"]
   let motifs = @["panel", "debate", "devteam"]
@@ -93,6 +93,8 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
     hostConfirmFlag,
     profileFlag
   ]
+  if policy.allowLiveLlm:
+    runFlags.add(strFlag("--llm-bindings", "<bindings.json>", "Host-attached provider routes", tier = cpHostAttached))
   when defined(nimgraphNimagent):
     runFlags.add(adapterFlag)
   if policy.allowWrite:
@@ -133,6 +135,8 @@ proc buildControlSpec*(policy: ControlPolicy = defaultControlPolicy()): ControlS
     hostConfirmFlag,
     profileFlag
   ]
+  if policy.allowLiveLlm:
+    resumeFlags.add(strFlag("--llm-bindings", "<bindings.json>", "Host-attached provider routes", tier = cpHostAttached))
   when defined(nimgraphNimagent):
     resumeFlags.add(adapterFlag)
   if policy.allowWrite:

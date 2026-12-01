@@ -70,6 +70,11 @@ proc collectRedactionSecrets*(workspaceRoots: openArray[string], explicitKeysPat
     let v = getEnv(envName, "").strip()
     if v.len > 0 and not (v in secrets):
       secrets.add(v)
+  for envName, envValue in envPairs():
+    if envName.startsWith("NIMGRAPH_PROVIDER_"):
+      let v = envValue.strip()
+      if v.len > 0 and not (v in secrets):
+        secrets.add(v)
   result = secrets
 
 proc collectRedactionSecrets*(workspaceRoot: string, explicitKeysPath: string = ""): seq[string] =
