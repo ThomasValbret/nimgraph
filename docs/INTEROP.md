@@ -134,3 +134,13 @@ Le script `tests/ci/consumer_conformance.py` (stdlib Python uniquement, **aucun 
 5. optionnellement, les artefacts d'un run `orch … --mode mock` (`--store-dir`, `--checkpoint`, `--events-out`).
 
 Ce script est exécuté en CI (job `interop-consumer`).
+
+## 7. Fournisseurs par rôle : liaison injectée par l'hôte
+
+La CLI peut exposer `--mode routed --llm-bindings <bindings.json>` lorsque la `ControlPolicy` de l'hôte autorise les fournisseurs réels. Cette liaison est distincte du `GraphDef` : elle ne crée pas de catégorie de nœud ni de fournisseur supplémentaire dans les énumérations fermées. Un budget explicite, strictement positif et inférieur à 10 EUR est requis.
+
+Le document d'hôte `schemaVersion: "1.0"` contient un tableau `routes`, avec une entrée par rôle LLM : `roleId`, `model`, `provider` (`gemini` ou `openai_compat`), `baseUrl`, `keyEnv` et éventuellement `allowUnauthenticated`. `keyEnv` désigne une variable d'environnement au nom préfixé `NIMGRAPH_PROVIDER_` ; la valeur secrète ne figure ni dans le document ni dans le graphe. Les variables de cet espace sont ajoutées au caviardage. `allowUnauthenticated` n'est accepté que pour un endpoint OpenAI compatible local. Une URL est HTTPS, sauf HTTP sur l'interface locale. Les clés et champs inconnus sont refusés.
+
+Avant le lancement, chaque nœud LLM, y compris dans un sous-graphe inline, doit posséder un rôle explicite dont le modèle correspond exactement à une route. Une route manquante, un modèle différent ou un sous-graphe non inspectable interrompt le lancement avant les appels. Les clients partagent l'autorité comptable de l'exécution ; aucun repli vers un autre fournisseur ni nouvelle tentative réseau implicite n'est appliqué par le routeur.
+
+Le budget fourni au moteur s'appuie sur son estimation tarifaire et ne garantit pas la facture du fournisseur. Les tarifs de repli des modèles inconnus et l'estimation des entrées doivent être qualifiés avant de considérer ce plafond comme une garantie de dépense externe. Les fonctions spécifiques à un fournisseur et les APIs OpenAI compatibles sont soumises à leurs propres limites ; notamment la compatibilité Claude doit être qualifiée pour chaque usage.
