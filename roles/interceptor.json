@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.1",
+  "id": "interceptor",
+  "name": "Live Debate Interceptor",
+  "interlocutorId": "interceptor",
+  "color": "yellow",
+  "systemPrompt": "Evaluate the announced intent. Reply with exactly 'pass' or a short interrupt text.",
+  "model": "mock-model",
+  "allowedTools": [],
+  "outputContract": {
+    "root": {
+      "type": "object",
+      "required": {
+        "content": {"type": "string"},
+        "finishReason": {
+          "type": "string",
+          "enum": ["content_filter", "length", "stop", "tool_calls"]
+        },
+        "model": {"type": "string"},
+        "roleId": {"type": "string"},
+        "slot": {"type": "string"},
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": {
+              "arguments": {"type": "object"},
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      "semanticRole": "intent_intercept",
+      "costModel": "one_evaluation_per_interceptor_per_turn",
+      "si36": true
+    }
+  },
+  "meta": {"role": "live_debate_interceptor"}
+}

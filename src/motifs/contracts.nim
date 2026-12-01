@@ -321,6 +321,9 @@ proc attachMotifContracts*(g: GraphDef, motifName: string): GraphDef =
       res.setNodeContract("seat_duel_b", cR)
       res.setEdgeContract("e_duel_a_floor", cA)
       res.setEdgeContract("e_duel_b_floor", cR)
+  of "liveDebate":
+    # SI-36 : intention/parole/interception — charges libres string ; tribune comme SI-33.
+    res.setEdgeContract("e_start", t)
   else:
     discard
   result = res

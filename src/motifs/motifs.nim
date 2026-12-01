@@ -1,9 +1,9 @@
 ## Façade de réexportation des huit motifs canoniques et dispatch buildMotif (SPEC 10, C11.3, SI-21).
 import std/[options]
 import ../core/types
-import ./[contracts, motifs_types, motifs_linear, motifs_loops, motifs_multi, motifs_debate_arb]
+import ./[contracts, motifs_types, motifs_linear, motifs_loops, motifs_multi, motifs_debate_arb, motifs_live_debate]
 
-export contracts, motifs_types, motifs_linear, motifs_loops, motifs_multi, motifs_debate_arb
+export contracts, motifs_types, motifs_linear, motifs_loops, motifs_multi, motifs_debate_arb, motifs_live_debate
 
 proc buildMotif*(kind: MotifKind, prompt: string = "", maxSteps: int = 0): GraphDef =
   ## Construit le GraphDef validable d'un motif donné par MotifKind (SPEC 10).

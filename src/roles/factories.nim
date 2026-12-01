@@ -1,9 +1,9 @@
 ## Façade d'assemblage des fabriques sans état de nœuds (C11.2, I4, R31, SPEC 5.4, SPEC 9).
 import std/[json, options, tables]
 import ../core/[types, runtime]
-import ./[factory_isolation, factory_common, llm_factory, tool_factory, router_factory, subgraph_factory]
+import ./[factory_isolation, factory_common, llm_factory, tool_factory, router_factory, subgraph_factory, speech_emit]
 
-export factory_isolation, factory_common, llm_factory, tool_factory, router_factory, subgraph_factory
+export factory_isolation, factory_common, llm_factory, tool_factory, router_factory, subgraph_factory, speech_emit
 
 proc makeStartRunner*(edges: seq[EdgeDef]): NodeRunner =
   ## Construit un NodeRunner sans état pour ncStart émettant sur les arêtes sortantes.
@@ -37,7 +37,8 @@ proc makeEndRunner*(): NodeRunner =
   )
 
 proc assembleRegistry(startRunner, endRunner, llmRunner, toolRunner,
-                      routerRunner, mergeRunner, subgraphRunner: NodeRunner): NodeRegistry =
+                      routerRunner, mergeRunner, subgraphRunner,
+                      speechEmitRunner: NodeRunner): NodeRegistry =
   result = @[
     (FactoryStart, startRunner),
     (FactoryEnd, endRunner),
@@ -46,11 +47,13 @@ proc assembleRegistry(startRunner, endRunner, llmRunner, toolRunner,
     (FactoryRouter, routerRunner),
     (FactoryMerge, mergeRunner),
     (FactorySubgraph, subgraphRunner),
+    (FactorySpeechEmit, speechEmitRunner),
     ("role.llm", llmRunner),
     ("role.tool", toolRunner),
     ("role.router", routerRunner),
     ("role.merge", mergeRunner),
     ("role.subgraph", subgraphRunner),
+    ("role.speech_emit", speechEmitRunner),
     ("ncStart", startRunner),
     ("ncEnd", endRunner),
     ("ncLlm", llmRunner),
@@ -71,9 +74,10 @@ proc buildSubgraphRegistry(depsPtr: ptr RoleDepsBoxObj, childDepth: int, graph: 
     toolRunner = depsPtr[].toolRunnerWrapper(toolRunner)
   let routerRunner = makeRouterRunnerWithMap(mapBox, inMapBox)
   let mergeRunner = makeMergeRunnerWithMap(mapBox, inMapBox)
+  let speechEmitRunner = makeSpeechEmitRunnerWithMap(mapBox)
   let subgraphRunner = makeSubgraphRunnerWithPtr(depsPtr, childDepth, mapBox, buildSubgraphRegistry)
   result = assembleRegistry(startRunner, endRunner, llmRunner, toolRunner,
-                            routerRunner, mergeRunner, subgraphRunner)
+                            routerRunner, mergeRunner, subgraphRunner, speechEmitRunner)
 
 proc makeSubgraphRunner*(deps: RoleRuntimeDeps, edges: seq[EdgeDef]): NodeRunner =
   ## Construit un NodeRunner sans état pour ncSubgraph (SPEC 9, D6, V1-V8).
@@ -96,9 +100,10 @@ proc buildNodeRegistry*(deps: RoleRuntimeDeps, graph: Option[GraphDef] = none(Gr
     toolRunner = depsBox.toolRunnerWrapper(toolRunner)
   let routerRunner = makeRouterRunnerWithMap(mapBox, inMapBox)
   let mergeRunner = makeMergeRunnerWithMap(mapBox, inMapBox)
+  let speechEmitRunner = makeSpeechEmitRunnerWithMap(mapBox)
   let subgraphRunner = makeSubgraphRunnerWithMap(depsBox, mapBox, buildSubgraphRegistry)
   result = assembleRegistry(startRunner, endRunner, llmRunner, toolRunner,
-                            routerRunner, mergeRunner, subgraphRunner)
+                            routerRunner, mergeRunner, subgraphRunner, speechEmitRunner)
 
 proc buildNodeRegistry*(deps: RoleRuntimeDeps, graph: GraphDef): NodeRegistry =
   ## Surcharge construisant le registre des NodeRunner à partir d'un GraphDef (I4, R31).

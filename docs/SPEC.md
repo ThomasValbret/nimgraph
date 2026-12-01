@@ -199,6 +199,16 @@ Composition additionnelle du motif `debate` (huitième motif inchangé ; `MotifK
 - **Duel optionnel** (`includeDuel=true`) : sièges et routes `duel_a` / `duel_b` ajoutés ; sans duel, une sélection `continuer:duel_*` échoue en mode fermé au routage (comportement voulu, `SI-33`).
 - **Bornes** : `maxTurns` (porte `turn_gate`) et `maxSteps` ; pas d'interruption mid-génération.
 
+### Variante `debate` vif à interruption déterministe (`SI-36`, `SI-33`, `SI-35`)
+
+Composition additionnelle hors `MotifKind` (huit valeurs inchangées) : fabrique `buildLiveDebateMotif*` dans `src/motifs/motifs_live_debate.nim` (exportée par la façade `motifs`, hors `buildMotif`/`listMotifs`). Aucune nouvelle sémantique de canal ni aucun nouveau cas d'énumération ; interruption **jamais** mid-génération (invariant BSP).
+
+- **Deux super-étapes de parole** : (1) nœud d'annonce d'intention (`intent_announce`, appel LLM minuscule) écrit le slot `intent`, commit à la barrière ; (2) nœud de parole (`speech`, génération complète unique) + sièges intercepteurs évaluant l'intention, concurrents dans la même étape.
+- **Arbitre d'émission** (`speech.emit`, fabrique `FactorySpeechEmit`) : après barrière, lit `speech` et les slots d'interruption ; règle déclarée dans `NodeDef.config` — `admit` / `truncate` (coupe à la première frontière de phrase après K caractères, sans seconde génération) / `suppress` (au profit de l'intercepteur).
+- **Tribune** : réutilise la composition `SI-33` (`floor.log` = `csQueue` nommé capacité 64 + accumulation `ncMerge` concat).
+- **Siège humain optionnel** (`includeHumanSeat`) : fenêtre `deadlineMs` (`SI-35`) avec `defaultPayload` = token de passe typé ; placé seul après l'intention pour ne pas bloquer la parole concurrente.
+- **Coût** (`GraphDef.meta` / `RoleSpec.outputContract.meta`) : `one_intent_call_plus_one_speech_call_per_turn`, `one_evaluation_per_interceptor_per_turn`.
+
 ---
 
 ## 11. Contrôle déclaratif, `ControlPolicy` et CLI (`P1`–`P6`)

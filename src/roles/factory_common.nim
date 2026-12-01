@@ -13,6 +13,7 @@ const
   FactoryRouter* = "router"
   FactoryMerge* = "merge"
   FactorySubgraph* = "subgraph"
+  FactorySpeechEmit* = "speech.emit"
   DefaultMaxSubgraphDepth* = 4
 
 type
