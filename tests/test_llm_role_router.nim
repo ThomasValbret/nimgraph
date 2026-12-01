@@ -17,6 +17,18 @@ proc fakeClient(tag: string, kind: LlmProviderKind): LlmClient =
       result = llmOk(LlmResponse(content: captured, model: req.model))
   )
 
+proc makeCountingPort(): tuple[port: LlmAccountingPort, count: ref int] =
+  ## Construit un compteur local capturé par le port de libération.
+  let counter = new(int)
+  let port = LlmAccountingPort(
+    releaseBeforeSend: proc(id: LlmAttemptKey, subgraphId: string): Option[LlmError] {.gcsafe.} =
+      discard id
+      discard subgraphId
+      counter[] = counter[] + 1
+      result = none(LlmError)
+  )
+  result = (port, counter)
+
 suite "Role-bound LLM routing (D6, I1, R36, R37)":
   test "each role uses only its assigned provider and model":
     let router = newRoleRoutedClient(@[
@@ -49,16 +61,9 @@ suite "Role-bound LLM routing (D6, I1, R36, R37)":
     let router = newRoleRoutedClient(@[
       LlmRoleRoute(roleId: "one", model: "model-a", client: fakeClient("A", lpGemini))
     ])
-    let releaseCount = new(int)
-    let port = LlmAccountingPort(
-      releaseBeforeSend: proc(id: LlmAttemptKey, subgraphId: string): Option[LlmError] {.gcsafe.} =
-        discard id
-        discard subgraphId
-        releaseCount[] = releaseCount[] + 1
-        result = none(LlmError)
-    )
+    let counter = makeCountingPort()
     let req = LlmRequest(model: "model-a", meta: %*{"roleId": "other"},
-      preReservedAttempt0: true, attemptKey: some(LlmAttemptKey()), accountingPort: some(port))
+      preReservedAttempt0: true, attemptKey: some(LlmAttemptKey()), accountingPort: some(counter.port))
     let answer = router.client.generate(req)
     check not answer.ok
-    check releaseCount[] == 1
+    check counter.count[] == 1
