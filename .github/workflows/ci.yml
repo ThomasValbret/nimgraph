@@ -2,6 +2,7 @@ name: CI Offline Qualification
 
 # Full offline CI is reserved for substantive code / workflow / test changes (C3.3).
 # Documentation-only and package-metadata pushes MUST NOT start this suite (SI-23).
+# SI-38: owner-required CI green before tagging v0.2.2 (overrides docs-only skip for that release).
 on:
   push:
     branches: [main]
