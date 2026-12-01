@@ -53,7 +53,7 @@ proc runGraph*(g: GraphDef, registry: NodeRegistry,
       g, runId, step, max(guards.nextSeq, guards.nextStreamSeq),
       currentState, readyNodes, completedNodes, pendingInbox, rSnap,
       @[], completedAttempts, unknownEffects, rsFailed,
-      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints)
+      meta = buildCheckpointMeta(joinCoord, activeSubgraphCheckpoints, humanWaitStarted, humanResolved)
     ))
 
   let finalStateJson = stateToJson(currentState)

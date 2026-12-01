@@ -1,9 +1,9 @@
-## Règles de validation statique des conditions d'arête et des nœuds humains (C9.1, C9.3, C10.2, V4, V5, V7).
+## Règles de validation statique des conditions d'arête et des nœuds humains (C9.1, C9.3, C10.2, SI-35, V4, V5, V7).
 import std/[options, sets]
-import ./[ids, types, graph]
+import ./[ids, types, graph, human]
 
 proc validateConditionsAndHumans*(g: GraphDef): seq[ValidationIssue] =
-  ## Valide les conditions typées (source routeur, slots déclarés) et la topologie des nœuds ncHuman (C9, C10.2).
+  ## Valide les conditions typées (source routeur, slots déclarés) et les nœuds ncHuman (C9, C10.2, SI-35).
   var issues: seq[ValidationIssue] = @[]
   var slotIds = initHashSet[string]()
   for s in g.slots:
@@ -34,4 +34,6 @@ proc validateConditionsAndHumans*(g: GraphDef): seq[ValidationIssue] =
     if not hasOut:
       issues.add(makeIssue("C9.3", "errHumanWithoutOutgoingEdge",
         "ncHuman node '" & $n.id & "' requires an outgoing control or data edge (C9.3)", n.id))
+    for iss in validateHumanDeadlineConfig(g, n):
+      issues.add(iss)
   result = issues

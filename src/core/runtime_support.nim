@@ -209,13 +209,19 @@ proc fixJoinJsonArrays*(j: JsonNode): JsonNode =
           if tr.hasKey("winnerBranches") and tr["winnerBranches"].kind == JNull:
             tr["winnerBranches"] = newJArray()
 
-proc buildCheckpointMeta*(coord: JoinCoordinator, subCps: JsonNode): JsonNode =
-  ## Construit les méta du checkpoint : jointures et sous-graphes (C4, C7, C8).
+proc buildCheckpointMeta*(coord: JoinCoordinator, subCps: JsonNode,
+                          humanWaitStarted: JsonNode = nil,
+                          humanResolved: JsonNode = nil): JsonNode =
+  ## Construit les méta du checkpoint : jointures, sous-graphes et échéances humaines (C4, C7, C8, SI-35).
   var obj = newJObject()
   if coord.trackers.len > 0:
     obj["joinState"] = fixJoinJsonArrays(joinCoordinatorToJson(coord))
   if not subCps.isNil and subCps.kind == JObject and subCps.len > 0:
     obj["subgraphCheckpoints"] = canonicalJson(subCps)
+  if not humanWaitStarted.isNil and humanWaitStarted.kind == JObject and humanWaitStarted.len > 0:
+    obj["humanWaitStarted"] = canonicalJson(humanWaitStarted)
+  if not humanResolved.isNil and humanResolved.kind == JObject and humanResolved.len > 0:
+    obj["humanResolved"] = canonicalJson(humanResolved)
   result = if obj.len > 0: canonicalJson(obj) else: newJNull()
 
 proc hasAnyWaitQueue*(snap: JsonNode): bool =
