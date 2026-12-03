@@ -1,0 +1,30 @@
+name: Build Sylve data ARM64
+on:
+  push:
+    branches: [feature/sylve-memory-sql]
+permissions:
+  contents: read
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils git gcc libc6-dev libsqlite3-0
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL -o /tmp/nim.tar.xz 'https://github.com/nim-lang/nightlies/releases/download/2026-11-13-version-2-4-b27dcb4f70883978e984e427cc24b64eeb7c875f/nim-2.4.2-linux_arm64.tar.xz'
+          echo '58e86d84e679d003ec04320b2411cd10aefd942132f9eaf6c583012b22be3595  /tmp/nim.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/nim bin
+          tar -xf /tmp/nim.tar.xz -C /tmp/nim --strip-components=1
+          /tmp/nim/bin/nim c -d:release -o:bin/sylve-data-arm64 src/sylve/sylve_data.nim
+          echo '{"op":"append","graph":"example","mode":"mock","messages":[{"text":"bonjour"}]}' | bin/sylve-data-arm64 | grep -q '"number":1'
+          echo '{"op":"load","graph":"example","mode":"mock"}' | bin/sylve-data-arm64 | grep -q bonjour
+          echo '{"op":"import_csv","name":"example","csv":"name,value\na,1"}' | bin/sylve-data-arm64 | grep -q '"rows":1'
+          sha256sum bin/sylve-data-arm64 > bin/sylve-data-arm64.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sylve-data-arm64
+          path: |
+            bin/sylve-data-arm64
+            bin/sylve-data-arm64.sha256
+          retention-days: 7
