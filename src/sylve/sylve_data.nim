@@ -1,4 +1,5 @@
 import std/[json, os, strutils, streams, parsecsv, sequtils]
+import posix
 
 const sqlLib = "libsqlite3.so.0"
 proc sqlite3_open_v2(filename: cstring, db: ptr pointer, flags: cint, vfs: cstring): cint {.cdecl, importc, dynlib: sqlLib.}
@@ -31,12 +32,15 @@ proc required(j: JsonNode, key: string, maximum: int): string =
 proc memoryPath(): string =
   let root = getEnv("XDG_DATA_HOME", getHomeDir() / ".local" / "share") / "sylve"
   createDir(root)
+  setFilePermissions(root, {fpUserRead, fpUserWrite, fpUserExec})
   result = root / "conversations.sqlite3"
 proc memory(j: JsonNode): JsonNode =
   let graph = required(j, "graph", 160)
   let mode = required(j, "mode", 16)
   if mode notin ["live", "mock"]: raise newException(ValueError, "Mode invalide")
-  let db = openDb(memoryPath())
+  let path = memoryPath()
+  let db = openDb(path)
+  setFilePermissions(path, {fpUserRead, fpUserWrite})
   defer: discard sqlite3_close(db)
   runSql(db, "CREATE TABLE IF NOT EXISTS turns (graph TEXT NOT NULL, mode TEXT NOT NULL, number INTEGER NOT NULL, messages TEXT NOT NULL, PRIMARY KEY(graph,mode,number));")
   let op = required(j, "op", 32)
@@ -89,7 +93,14 @@ proc importCsv(j: JsonNode): JsonNode =
     for old in names:
       if old.toLowerAscii == name.toLowerAscii: raise newException(ValueError, "Colonnes en double")
     names.add(name)
-  let db = openDb(target)
+  let fd = posix.open(target.cstring, O_WRONLY or O_CREAT or O_EXCL, Mode(0o600))
+  if fd < 0: raise newException(ValueError, "Impossible de créer la base ; elle existe peut-être déjà")
+  discard posix.close(fd)
+  var db: pointer
+  try: db = openDb(target)
+  except CatchableError:
+    removeFile(target)
+    raise
   var ok = false
   defer:
     discard sqlite3_close(db)
