@@ -1,0 +1,19 @@
+name: Sylve Nim toolchain
+on:
+  push:
+    branches: [feature/sylve-memory-sql]
+permissions:
+  contents: read
+jobs:
+  toolchain:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fetch Nim 2.4.2
+        run: |
+          curl -fsSL -o nim.tar.xz 'https://github.com/nim-lang/nightlies/releases/download/2026-11-13-version-2-4-b27dcb4f70883978e984e427cc24b64eeb7c875f/nim-2.4.2-linux_x64.tar.xz'
+          sha256sum nim.tar.xz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sylve-nim-linux-x64
+          path: nim.tar.xz
+          retention-days: 2
