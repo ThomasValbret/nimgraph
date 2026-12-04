@@ -1,0 +1,17 @@
+name: Package Sylve engine source
+on:
+  push:
+    branches: [feature/sylve-memory-sql]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tar --exclude=.git -czf /tmp/nimgraph-sylve-source.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sylve-engine-source
+          path: /tmp/nimgraph-sylve-source.tar.gz
+          retention-days: 2
