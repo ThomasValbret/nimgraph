@@ -1,4 +1,8 @@
+<img src="https://raw.githubusercontent.com/ThomasValbret/ThomasValbret/4230ac3aebfb220a2c186a7b709fa870a9024b19/images/nimgraph.webp" width="100%" alt="Un réseau de nœuds en laiton">
+
 # `nimgraph`
+
+[Architecture](#architecture-et-règles-de-dépendance) · [Compilation et tests](#compilation-et-tests)
 
 **Version `0.2.2`** — pin recommandé via l'étiquette annotée [`v0.2.2`](https://github.com/ThomasValbret/nimgraph/releases/tag/v0.2.2) (historique [`v0.2.0`](https://github.com/ThomasValbret/nimgraph/releases/tag/v0.2.0) ; voir [CHANGELOG.md](CHANGELOG.md)).
 
